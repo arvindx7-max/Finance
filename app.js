@@ -65,7 +65,7 @@ async function exitDemoFlow() {
   };
 }
 document.addEventListener('click', async (e) => {
-  const b = e.target.closest('button, [data-section], [data-cell], [data-drill], [data-pjump], [data-gosec], [data-summonth]');
+  const b = e.target.closest('button, [data-section], [data-cell], [data-drill], [data-pjump], [data-gosec], [data-summonth], [data-mvmode]');
   if (!b) return;
   const ds = b.dataset;
   if (ds.tab) {
@@ -82,6 +82,7 @@ document.addEventListener('click', async (e) => {
   if (ds.themeset) { applyTheme(ds.themeset); render(); return; }
   if (ds.motionset) { setMotion('mode', ds.motionset); render(); return; }
   if (ds.speedset) { setMotion('speed', ds.speedset); render(); return; }
+  if (ds.mvmode) { state.mvMode = ds.mvmode; render(); return; } // v23: Clear > Months > Variable: Groups or Table
   if (ds.summonth) { state.sumMonth = ds.summonth; render(); return; } // I53/I54: Mac summary follows the chosen month
   if (ds.section) { state.section = ds.section; render(); return; }
   if (ds.cell) {

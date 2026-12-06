@@ -12,6 +12,7 @@ import { MOTIONS, SPEEDS, afterRender, beforeRender, motion, reducedMotion, rese
 import { pdfStatements } from './io.js';
 import { sameShop, suggestLines, tripOffer } from './suggest.js';
 import { debugInfo } from './debug.js';
+import { latestBookings, usualOf, variableModel, vsUsual, whereRows } from './clear.js';
 import { cashCard, entryTag, isManual, walletCard } from './entries.js';
 // ---------------- insights tab ----------------
 export const APP_VERSION = 'v23';
@@ -254,7 +255,7 @@ export function applyTheme(t) {
 export const PALETTES = [['electric', 'Electric', 'Violet and mint', ['#5B4BFF', '#12B886', '#1FA8F5']], ['lagoon', 'Lagoon', 'Deep teal and amber', ['#00806E', '#FFA41B', '#3D5AFE']], ['classic', 'Classic', 'The colours up to v18', ['#3B5BDB', '#0E8C7F', '#6FA3F7']],
   ['ocean', 'Ocean', 'Blue to teal, clear and bright', ['#1E5BD9', '#14BFBE', '#1E7FDB']], ['fresh', 'Fresh & Calm', 'Soft sky and green, light and airy', ['#0E8E8A', '#22B07D', '#CFEFD9']], ['midnight', 'Midnight Premium', 'Deep navy with gold', ['#10172A', '#F2C35B', '#7EA2FF']]];
 // v23 (I94): screen layouts. Classic is today's screens and stays the default. Each layout offers only the themes that fit it.
-export const LAYOUTS = [['classic', 'Classic', 'Today\'s screens'], ['frosted', 'Frosted', 'Soft glass cards on a sky background, floating tab bar']];
+export const LAYOUTS = [['classic', 'Classic', 'Today\'s screens'], ['frosted', 'Frosted', 'Soft glass cards on a sky background, floating tab bar'], ['clear', 'Clear', 'Numbers first: each amount next to your usual month']];
 export const LAYOUT_THEMES = { classic: ['electric', 'lagoon', 'classic', 'ocean', 'fresh', 'midnight'], frosted: ['ocean', 'fresh', 'midnight'], clear: ['ocean', 'fresh', 'midnight', 'classic'] };
 export function themesFor(layout) { return LAYOUT_THEMES[layout] || LAYOUT_THEMES.classic; }
 export function currentLayout() { try { const l = lock.demo && demoLook.layout ? demoLook.layout : localStorage.getItem('layout'); return LAYOUTS.some(([k]) => k === l) ? l : 'classic'; } catch { return 'classic'; } }
@@ -331,6 +332,20 @@ export function overviewView() {
   const missing = I.missingStatements(state.statements, state.settings.startMonth);
   const hl = p.mode === 'month' ? I.highlights(state.agg, p.key) : [];
   const hlHtml = hl.length ? `<section class="card wide highlights"><h2>Highlights</h2><ul>${hl.map((x) => `<li class="${x.tone}">${h(x.text)}</li>`).join('')}</ul></section>` : '';
+  const abroadHtml = s.abroadGross || s.passThrough ? `<div class="abroad-card"><span class="flag" aria-hidden="true">🌍</span><div><h3>Transfers abroad</h3>
+      <p><span>Sent abroad</span><b>${eur(s.abroadGross)}</b></p>${s.passThroughSav ? `<p><span>${h(lineLabel('pt.sav'))}</span><b class="pos">+${eur(s.passThroughSav)}</b></p>` : ''}${s.passThrough - s.passThroughSav > 0.005 ? `<p><span>${h(lineLabel('pt.in'))}</span><b class="pos">+${eur(s.passThrough - s.passThroughSav)}</b></p>` : ''}
+      <p class="own"><span>From your own money</span><b>${eur(s.abroad)}</b></p></div></div>` : '';
+  const wentHtml = `<div class="went"><h3>Where the saved money is</h3>
+      ${U.savings ? `<div><span>Moved to savings, net</span><b>${eur(s.movedIn)}</b></div>` : ''}
+      ${s.takenBack ? `<div><span>Taken back from savings</span><b>${eur(s.takenBack)}</b></div>` : ''}
+      <div><span>Kept in this account</span><b>${eur(s.keptIn)}</b></div>
+      ${s.fromBalance ? `<div><span>From the account's earlier balance</span><b>${eur(s.fromBalance)}</b></div>` : ''}
+    </div>`;
+  const sealsHtml = `    ${tie === null ? (pdfStatements().length ? '<p class="seal">No statement for this period yet</p>' : '') : `<p class="seal ${tie ? 'ok' : 'bad'}">${tie ? `Ties to ${rec.length > 1 ? `${rec.length} statements` : 'the statement'}: ${eur(rec[0].open)} → ${eur(rec[rec.length - 1].close)}` : 'A statement in this period does not tie (see Data)'}</p>`}
+    ${state.agg.passFlags.some((t) => ms.includes(monthOf(t.date))) ? '<button class="seal bad" data-tab="review">Was money from savings forwarded abroad? Answer in Review</button>' : ''}
+    ${rulesFileNotice()}
+    ${pending ? `<button class="seal bad" data-tab="review">${pending} booking${pending > 1 ? 's' : ''} (${eur(pendingAmt)}) still need review</button>` : ''}`;
+  if (currentLayout() === 'clear') return clearOverviewHtml({ p, s, ms, U, hlHtml, abroadHtml, wentHtml, sealsHtml, missing });
   return `${topbar('Overview', periodSub())}${missing.length ? `<button class="banner" data-tab="data">${missing.length === 1 ? `The statement for ${monthLabel(missing[0])} hasn't been imported yet.` : `Statements missing for ${[...missing].reverse().map((m) => monthLabel(m, true) + ' ' + m.slice(0, 4)).join(', ')}.`} <u>Add statements</u></button>` : ''}${backupBanner()}${periodPicker()}
   <div class="overview">
   <section class="hero">
@@ -347,19 +362,9 @@ export function overviewView() {
       ${U.abroad ? `<li class="go" data-gosec="income"><i class="dot c-abroad"></i><span>Sent abroad, own money</span><b>−${eur(s.abroad)}</b><em>›</em></li>` : ''}
       <li class="total"><i class="dot c-saved"></i><span>Saved</span><b>${eur(s.saved)}</b></li>
     </ul>
-    ${s.abroadGross || s.passThrough ? `<div class="abroad-card"><span class="flag" aria-hidden="true">🌍</span><div><h3>Transfers abroad</h3>
-      <p><span>Sent abroad</span><b>${eur(s.abroadGross)}</b></p>${s.passThroughSav ? `<p><span>${h(lineLabel('pt.sav'))}</span><b class="pos">+${eur(s.passThroughSav)}</b></p>` : ''}${s.passThrough - s.passThroughSav > 0.005 ? `<p><span>${h(lineLabel('pt.in'))}</span><b class="pos">+${eur(s.passThrough - s.passThroughSav)}</b></p>` : ''}
-      <p class="own"><span>From your own money</span><b>${eur(s.abroad)}</b></p></div></div>` : ''}
-    <div class="went"><h3>Where the saved money is</h3>
-      ${U.savings ? `<div><span>Moved to savings, net</span><b>${eur(s.movedIn)}</b></div>` : ''}
-      ${s.takenBack ? `<div><span>Taken back from savings</span><b>${eur(s.takenBack)}</b></div>` : ''}
-      <div><span>Kept in this account</span><b>${eur(s.keptIn)}</b></div>
-      ${s.fromBalance ? `<div><span>From the account's earlier balance</span><b>${eur(s.fromBalance)}</b></div>` : ''}
-    </div>
-    ${tie === null ? (pdfStatements().length ? '<p class="seal">No statement for this period yet</p>' : '') : `<p class="seal ${tie ? 'ok' : 'bad'}">${tie ? `Ties to ${rec.length > 1 ? `${rec.length} statements` : 'the statement'}: ${eur(rec[0].open)} → ${eur(rec[rec.length - 1].close)}` : 'A statement in this period does not tie (see Data)'}</p>`}
-    ${state.agg.passFlags.some((t) => ms.includes(monthOf(t.date))) ? '<button class="seal bad" data-tab="review">Was money from savings forwarded abroad? Answer in Review</button>' : ''}
-    ${rulesFileNotice()}
-    ${pending ? `<button class="seal bad" data-tab="review">${pending} booking${pending > 1 ? 's' : ''} (${eur(pendingAmt)}) still need review</button>` : ''}
+    ${abroadHtml}
+    ${wentHtml}
+    ${sealsHtml}
   </section>
   ${keepTile()}
   <div class="chart-grid">
@@ -370,6 +375,72 @@ export function overviewView() {
     <section class="card wide"><h2>Variable spend by category</h2>${chartStack()}</section>
   </div>
   </div>`;
+}
+// ---------------- v23: Clear layout (numbers first) ----------------
+const delta = (vs) => `<span class="vs ${vs.tone}">${h(vs.text)}</span>`;
+function clearOverviewHtml({ p, s, ms, U, hlHtml, abroadHtml, wentHtml, sealsHtml, missing }) {
+  const a = state.agg; const all = a.months; const monthMode = p.mode === 'month';
+  const idxs = ms.map((m) => all.indexOf(m)); const last = monthMode ? all.indexOf(p.key) : all.length - 1;
+  const six = all.slice(Math.max(0, last - 5), last + 1);
+  const sumFor = (key) => six.map((m) => (a.summary.find((x) => x.month === m) || {})[key] || 0);
+  const rows = whereRows(a, all, U).map((r) => { const value = idxs.reduce((x, i) => x + (r.series[i] || 0), 0); const u = monthMode ? usualOf(r.series, last) : null; return { ...r, value, u, vs: monthMode ? vsUsual(value, u) : null }; }).filter((r) => r.value > 0 || (r.u || 0) > 0);
+  const maxv = Math.max(1, ...rows.map((r) => Math.max(r.value, r.u || 0)));
+  const went = rows.length ? `<ul class="wm-list">${rows.map((r) => `<li class="wm go" data-gosec="${r.sec}"><div class="wm-top"><span>${h(r.label)}</span><b class="num">−${eur(r.value)}</b></div><div class="wm-bar"><i style="width:${(r.value / maxv * 100).toFixed(1)}%"></i>${r.u != null ? `<u style="left:${(r.u / maxv * 100).toFixed(1)}%" title="Usual ${eur(r.u)}"></u>` : ''}</div>${r.vs ? `<div class="wm-vs">${delta(r.vs)}${r.u != null ? `<small>usual ${eur(r.u)}</small>` : ''}</div>` : ''}</li>`).join('')}</ul>${monthMode ? '<p class="fine">The tick on each bar is your usual month: the average of the 6 months before.</p>' : ''}` : '<p class="fine">Nothing was spent in this period.</p>';
+  const d = I.dueThisMonth(a, state.today || new Date()); const dueOk = !(d.stale || (!d.items.length && !d.paidCount && !d.known));
+  const latest = latestBookings(a, ms, 6);
+  const lat = latest.length ? `<ul class="latest">${latest.map(({ t, review }) => `<li><span><b>${h(t.vendor || t.text || 'Booking')}</b><small>${deDate(t.date)} · ${t.line ? h(lineLabel(t.line)) : 'Needs review'}</small></span>${review ? '<em class="rv">Review</em>' : ''}<b class="num">${eur(t.amount)}</b></li>`).join('')}</ul>` : '<p class="fine">No bookings in this period.</p>';
+  const head = `${missing.length ? `<button class="banner" data-tab="data">${missing.length === 1 ? `The statement for ${monthLabel(missing[0])} hasn't been imported yet.` : `Statements missing for ${[...missing].reverse().map((m) => monthLabel(m, true) + ' ' + m.slice(0, 4)).join(', ')}.`} <u>Add statements</u></button>` : ''}${backupBanner()}${periodPicker()}`;
+  return `${topbar('Overview', periodSub())}${head}
+  <div class="overview clear-ov">
+  <section class="hero clear-hero"><div class="hero-top"><div class="hero-head"><p>${h(periodLabel(p.key, p.mode))}</p>${heroBadge(p, s)}</div>
+    <div class="hero-main">${ring(s.earned ? s.saved / s.earned : 0, s.saved < 0)}
+      <div><div class="saved-fig${s.saved < 0 ? ' neg' : ''}" data-count="${s.saved}">${eur(s.saved)}</div>
+      <p class="saved-cap">saved${p.mode === 'all' ? ' in total' : ` this ${p.mode}`}</p></div></div></div></section>
+  <div class="kpis">
+    <section class="kpi go" data-gosec="income"><p>Earned</p><b class="num">${eur(s.earned)}</b>${spark(sumFor('earned'), 80, 22)}</section>
+    <section class="kpi"><p>Spent</p><b class="num">${eur(s.spent)}</b>${spark(sumFor('spent'), 80, 22)}</section>
+    <section class="kpi"><p>Still due</p><b class="num">${dueOk ? eur(d.total) : '–'}</b><small>${dueOk ? 'fixed payments until month end' : 'nothing known yet'}</small></section>
+  </div>
+  <section class="card clear-went"><h2>Where the money went</h2>${went}</section>
+  <div class="clear-side">${keepTile()}
+  <section class="card"><h2>Latest bookings</h2>${lat}</section></div>
+  <section class="hero clear-detail"><h2 class="clear-h">More detail</h2>${abroadHtml}${wentHtml}${sealsHtml}</section>
+  <div class="chart-grid">
+    ${hlHtml}
+    <section class="card wide"><h2>Earned, spent and saved</h2>${chartFlows()}</section>
+    <section class="card"><h2>Savings rate</h2>${chartRate()}</section>
+    <section class="card"><h2>Top variable vendors</h2>${(() => { const top = topVendors(ms, 6); return top.length ? barsH(top) : '<p class="fine">No variable spend in this period.</p>'; })()}</section>
+    <section class="card wide"><h2>Variable spend by category</h2>${chartStack()}</section>
+  </div>
+  </div>`;
+}
+function usualChart(m) { // six bars (this and the 5 months before) with a line for each month's usual
+  const W = 300, H = 76, bw = 28, vals = m.totalShown, us = m.totalUsualShown; const max = Math.max(1, ...vals, ...us.map((x) => x || 0));
+  const x = (i) => 12 + i * ((W - 24) / Math.max(1, vals.length - 1)) - bw / 2 + (vals.length === 1 ? 0 : 0); const y = (v) => H - 16 - (v / max) * (H - 28);
+  const bars = vals.map((v, i) => `<rect x="${x(i).toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw}" height="${(H - 16 - y(v)).toFixed(1)}" rx="5" class="${i === vals.length - 1 ? 'on' : ''}"/>`).join('');
+  const pts = us.map((u, i) => (u == null ? null : `${(x(i) + bw / 2).toFixed(1)},${y(u).toFixed(1)}`)).filter(Boolean).join(' ');
+  const lbl = m.shown.map((mo, i) => `<text x="${(x(i) + bw / 2).toFixed(1)}" y="${H - 2}" text-anchor="middle">${h(monthLabel(mo, true))}</text>`).join('');
+  return `<svg class="uchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Variable spending of the last months with your usual level">${bars}${pts.includes(' ') ? `<polyline points="${pts}"/>` : ''}${lbl}</svg>`;
+}
+function clearVariableView(seg) {
+  const a = state.agg; const sel = sumMonth(); const m = variableModel(a, sel);
+  const mode = state.mvMode || (WIDE.matches ? 'table' : 'groups');
+  const nav = `<div class="mnav"><button class="icon-btn" data-summonth="${m.prev || ''}" aria-label="Previous month"${m.prev ? '' : ' disabled'}>‹</button><b>${h(periodLabel(sel, 'month'))}</b><button class="icon-btn" data-summonth="${m.next || ''}" aria-label="Next month"${m.next ? '' : ' disabled'}>›</button>
+    <span class="seg mvt" role="tablist" aria-label="View"><button role="tab" aria-selected="${mode === 'groups'}" data-mvmode="groups">Groups</button><button role="tab" aria-selected="${mode === 'table'}" data-mvmode="table">Table</button></span></div>`;
+  const top = `<section class="card cv-top"><p class="cv-lbl">Variable spending</p><div class="cv-fig"><b class="num">${eur(m.total)}</b>${delta(m.totalVs)}</div>${m.totalUsual != null ? `<p class="fine">Your usual month: ${eur(m.totalUsual)} (average of the 6 months before).</p>` : '<p class="fine">Your usual month shows once there are 2 earlier months.</p>'}${usualChart(m)}</section>`;
+  const lineRow = (l) => `<li><div class="cl-top"><button class="linkname" data-line="${h(l.id)}">${h(l.label)}</button><button class="cl-amt num" data-cell="${h(l.id)}|${sel}">${eur(l.value)}</button></div><div class="cl-mid">${spark(l.trend, 64, 18)}<small>${l.usual != null ? `usual ${eur(l.usual)}` : 'no usual yet'}</small>${delta(l.vs)}</div>${l.vendors.length ? `<div class="chips">${l.vendors.slice(0, 4).map((x) => `<span>${h(x)}</span>`).join('')}${l.vendors.length > 4 ? `<span>+${l.vendors.length - 4}</span>` : ''}</div>` : ''}</li>`;
+  let body;
+  if (mode === 'groups') {
+    body = m.groups.map((g) => `<section class="card cg"><div class="cg-h"><button class="linkname grp-h" data-grp="${h(g.name)}" aria-label="Edit group ${h(g.name)}">${h(g.name)}${PENCIL}</button><b class="num">${eur(g.value)}</b></div><p class="cg-vs">${delta(g.vs)}${g.usual != null ? `<small>usual ${eur(g.usual)}</small>` : ''}</p><ul class="cl-list">${g.lines.map(lineRow).join('')}</ul></section>`).join('') + '<div class="pad"><button class="btn" data-act="newgroup">+ New group</button></div>';
+  } else {
+    const head = `<tr><th>Line</th>${m.shown.map((mo) => `<th class="${mo === sel ? 'selm' : ''}" data-summonth="${mo}">${h(monthLabel(mo, true))}</th>`).join('')}<th>Usual</th><th>vs usual</th><th>Trend</th></tr>`;
+    const rowsHtml = m.groups.map((g) => `<tr class="sub"><th><button class="linkname grp-h" data-grp="${h(g.name)}" aria-label="Edit group ${h(g.name)}">${h(g.name)}${PENCIL}</button></th>${g.shownValues.map((v) => `<td>${n2(v)}</td>`).join('')}<td>${g.usual != null ? n2(g.usual) : '–'}</td><td>${delta(g.vs)}</td><td>${spark(g.trend, 56, 16)}</td></tr>`
+      + g.lines.map((l) => { const hot = l.usual != null && l.value >= l.usual * 1.15 && l.value - l.usual > 1; return `<tr><th><button class="linkname" data-line="${h(l.id)}">${h(l.label)}</button></th>${l.shownValues.map((v, i) => `<td${i === l.shownValues.length - 1 && hot ? ' class="hot"' : ''}>${v ? `<button data-cell="${h(l.id)}|${m.shown[i]}">${n2(v)}</button>` : '<span class="nil">–</span>'}</td>`).join('')}<td>${l.usual != null ? n2(l.usual) : '–'}</td><td>${delta(l.vs)}</td><td>${spark(l.trend, 56, 16)}</td></tr>`; }).join('')).join('');
+    body = `<div class="tablewrap"><table class="grid clear-tbl"><thead>${head}</thead><tbody>${rowsHtml}</tbody><tfoot><tr class="total"><th>Total</th>${m.totalShown.map((v) => `<td>${n2(v)}</td>`).join('')}<td>${m.totalUsual != null ? n2(m.totalUsual) : '–'}</td><td>${delta(m.totalVs)}</td><td>${spark(m.totalTrend, 56, 16)}</td></tr></tfoot></table></div>
+      <div class="pad"><button class="btn" data-act="newgroup">+ New group</button></div>`;
+  }
+  return `${topbar('Months', 'Variable')}${seg}${nav}<div class="cv-wrap">${top}<div class="cv-body">${body}</div></div>
+  <p class="fine pad">Tap an amount to see its bookings and move any of them to another line; tap a line name to see it over time. “Usual” is the average of the 6 months before the month shown. Amounts well above usual are tinted.</p>`;
 }
 export function topVendors(months, n) {
   const m = {};
@@ -468,6 +539,7 @@ export function monthsView() {
   const U = state.agg.inUse || {}; if (state.section === 'onetime' && !U.onetime) state.section = 'fixed';
   const seg = `<div class="seg" role="tablist">${SEG.filter(([k]) => k !== 'onetime' || U.onetime).map(([k, l]) => `<button role="tab" aria-selected="${state.section === k}" data-section="${k}">${l}</button>`).join('')}</div>`;
   if (state.section === 'search') return topbar('Months', 'Search') + seg + searchView();
+  if (currentLayout() === 'clear' && state.section === 'variable' && state.agg.months.length) return clearVariableView(seg);
   const a = state.agg;
   const secs = state.section === 'income' ? ['income', 'abroad', 'recv', 'passthrough', 'tosav', 'fromsav', 'wallet'] : [state.section];
   const ls = a.order.filter((l) => secs.includes(l.sec));
@@ -838,7 +910,7 @@ export function settingsView() {
       <select id="layout" data-act="layout">${LAYOUTS.map(([k, l]) => `<option value="${k}"${currentLayout() === k ? ' selected' : ''}>${l}${k === 'classic' ? ' (default)' : ''}</option>`).join('')}</select></div>
     <p class="fine">${h(LAYOUTS.find(([k]) => k === currentLayout())[2])}. The themes below are the ones that fit this layout.</p>
     <div class="theme-row"><label for="palette">Theme</label><span class="dots" aria-hidden="true">${(PALETTES.find(([k]) => k === currentPalette()) || PALETTES[0])[3].map((c) => `<i style="background:${c}"></i>`).join('')}</span>
-      <select id="palette" data-act="palette">${PALETTES.filter(([k]) => themesFor(currentLayout()).includes(k)).map(([k, l]) => `<option value="${k}"${currentPalette() === k ? ' selected' : ''}>${l}${k === themesFor(currentLayout())[0] ? ' (default)' : ''}</option>`).join('')}</select></div>
+      <select id="palette" data-act="palette">${themesFor(currentLayout()).map((k) => PALETTES.find(([x]) => x === k)).filter(Boolean).map(([k, l]) => `<option value="${k}"${currentPalette() === k ? ' selected' : ''}>${l}${k === themesFor(currentLayout())[0] ? ' (default)' : ''}</option>`).join('')}</select></div>
     <p class="fine">${h((PALETTES.find(([k]) => k === currentPalette()) || PALETTES[0])[2])}. Every theme has a light and a dark version.</p>
     <span class="lbl">Light or dark</span>
     ${opts('Light or dark', THEMES, currentTheme(), 'themeset')}
