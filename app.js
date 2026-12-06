@@ -12,7 +12,7 @@ import { applyMotion, setMotion } from './motion.js';
 import { exportBackup, exportExcel, exportRules, importFiles } from './io.js';
 import { syncMappingForm } from './banks.js';
 import { countRest, entrySheet, removeEntry, saveEntry, syncEntryForm } from './entries.js';
-import { APP_VERSION, addUserRule, applyPalette, applyTheme, currentPalette, assign, budgetSheet, createLine, currentTheme, drillSheet, forgetView, goalSheet, isDark, ld, lineHtml, lineBack, lineSheet, undoReviewAnswer, debugSheet, manageSheet, monthsIn, newLineSheet, sectionSheet, grp, groupNames, groupSheet, moveGroupSheet, newGroupSheet, oneTimeSheet, overviewSheet, periodLabel, render, ruleMatches, ruleSheetHtml, savBalSheet, searchHits, searchResults, takePendingNew, txList } from './views.js';
+import { APP_VERSION, addUserRule, applyLayout, currentLayout, applyPalette, applyTheme, currentPalette, assign, budgetSheet, createLine, currentTheme, drillSheet, forgetView, goalSheet, isDark, ld, lineHtml, lineBack, lineSheet, undoReviewAnswer, debugSheet, manageSheet, monthsIn, newLineSheet, sectionSheet, grp, groupNames, groupSheet, moveGroupSheet, newGroupSheet, oneTimeSheet, overviewSheet, periodLabel, render, ruleMatches, ruleSheetHtml, savBalSheet, searchHits, searchResults, takePendingNew, txList } from './views.js';
 // ---------------- events ----------------
 // B40: no pinch zoom (iPhone and Mac Safari send gesture events; other browsers send ctrl + wheel).
 ['gesturestart', 'gesturechange'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
@@ -265,6 +265,7 @@ document.addEventListener('change', async (e) => {
   if (t.form && t.form.dataset.dlgform !== undefined && t.name === 'amountMode') { syncMappingForm(t.form); return; }
   if (t.dataset.skipempty !== undefined) { const on = t.checked; await change(on ? 'Months with nothing in them are skipped' : 'All months are shown', (s) => { s.skipEmptyMonths = on; }); return; }
   if (t.dataset.act === 'palette') { applyPalette(t.value); render(); return; }
+  if (t.dataset.act === 'layout') { applyLayout(t.value); render(); return; }
   if (t.name === 'sec' && t.closest('form[data-act="secline"], form[data-act="newline"]')) { // the Group choice only matters for Variable
     t.closest('form').querySelectorAll('label.grp').forEach((el) => { el.hidden = t.value !== 'variable'; });
     return;
@@ -436,7 +437,7 @@ document.addEventListener('keydown', (e) => {
 // ---------------- boot ----------------
 (async () => {
   if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch { /* not granted */ } }
-  document.documentElement.dataset.palette = currentPalette(); applyTheme(currentTheme()); applyMotion();
+  document.documentElement.dataset.palette = currentPalette(); document.documentElement.dataset.layout = currentLayout(); applyTheme(currentTheme()); applyMotion();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (currentTheme() === 'auto') applyTheme('auto'); });
   await load(); await loadCloud();
   const red = lock.demo ? null : C.readRedirect();

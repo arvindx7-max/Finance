@@ -14,7 +14,7 @@ import { sameShop, suggestLines, tripOffer } from './suggest.js';
 import { debugInfo } from './debug.js';
 import { cashCard, entryTag, isManual, walletCard } from './entries.js';
 // ---------------- insights tab ----------------
-export const APP_VERSION = 'v22.1';
+export const APP_VERSION = 'v23';
 export const pct = (x) => `${Math.round(x * 100)}%`;
 export function bar(ratio, tone) { const w = Math.min(100, Math.max(0, ratio * 100)); return `<span class="pbar ${tone}"><i style="width:${w.toFixed(1)}%"></i></span>`; }
 export function insightsView() {
@@ -251,7 +251,19 @@ export function applyTheme(t) {
   syncThemeColor();
 }
 // v19 (I56): colour themes. Electric is the default; Classic is the look up to v18.
-export const PALETTES = [['electric', 'Electric', 'Violet and mint', ['#5B4BFF', '#12B886', '#1FA8F5']], ['lagoon', 'Lagoon', 'Deep teal and amber', ['#00806E', '#FFA41B', '#3D5AFE']], ['classic', 'Classic', 'The colours up to v18', ['#3B5BDB', '#0E8C7F', '#6FA3F7']]];
+export const PALETTES = [['electric', 'Electric', 'Violet and mint', ['#5B4BFF', '#12B886', '#1FA8F5']], ['lagoon', 'Lagoon', 'Deep teal and amber', ['#00806E', '#FFA41B', '#3D5AFE']], ['classic', 'Classic', 'The colours up to v18', ['#3B5BDB', '#0E8C7F', '#6FA3F7']],
+  ['ocean', 'Ocean', 'Blue to teal, clear and bright', ['#1E5BD9', '#14BFBE', '#1E7FDB']], ['fresh', 'Fresh & Calm', 'Soft sky and green, light and airy', ['#0E8E8A', '#22B07D', '#CFEFD9']], ['midnight', 'Midnight Premium', 'Deep navy with gold', ['#10172A', '#F2C35B', '#7EA2FF']]];
+// v23 (I94): screen layouts. Classic is today's screens and stays the default. Each layout offers only the themes that fit it.
+export const LAYOUTS = [['classic', 'Classic', 'Today\'s screens']];
+export const LAYOUT_THEMES = { classic: ['electric', 'lagoon', 'classic', 'ocean', 'fresh', 'midnight'], frosted: ['ocean', 'fresh', 'midnight'], clear: ['ocean', 'fresh', 'midnight', 'classic'] };
+export function themesFor(layout) { return LAYOUT_THEMES[layout] || LAYOUT_THEMES.classic; }
+export function currentLayout() { try { const l = lock.demo && demoLook.layout ? demoLook.layout : localStorage.getItem('layout'); return LAYOUTS.some(([k]) => k === l) ? l : 'classic'; } catch { return 'classic'; } }
+export function applyLayout(l) {
+  if (!LAYOUTS.some(([k]) => k === l)) l = 'classic';
+  if (lock.demo) demoLook.layout = l; else try { localStorage.setItem('layout', l); } catch { /* storage blocked */ }
+  document.documentElement.dataset.layout = l;
+  if (!themesFor(l).includes(currentPalette())) applyPalette(themesFor(l)[0]); // the theme must fit the layout
+}
 export function currentPalette() { try { const p = lock.demo && demoLook.palette ? demoLook.palette : localStorage.getItem('palette'); return PALETTES.some(([k]) => k === p) ? p : 'electric'; } catch { return 'electric'; } }
 export function applyPalette(p) {
   if (lock.demo) demoLook.palette = p; else try { localStorage.setItem('palette', p); } catch { /* storage blocked */ }
@@ -822,8 +834,11 @@ export function settingsView() {
   return `${topbar('Settings')}<div class="data-grid">${lock.demo ? '' : lockHtml}${demoCard()}
   <section class="card">
     <h2>Appearance</h2>
+    <div class="theme-row"><label for="layout">Layout</label>
+      <select id="layout" data-act="layout">${LAYOUTS.map(([k, l]) => `<option value="${k}"${currentLayout() === k ? ' selected' : ''}>${l}${k === 'classic' ? ' (default)' : ''}</option>`).join('')}</select></div>
+    <p class="fine">${h(LAYOUTS.find(([k]) => k === currentLayout())[2])}. The themes below are the ones that fit this layout.</p>
     <div class="theme-row"><label for="palette">Theme</label><span class="dots" aria-hidden="true">${(PALETTES.find(([k]) => k === currentPalette()) || PALETTES[0])[3].map((c) => `<i style="background:${c}"></i>`).join('')}</span>
-      <select id="palette" data-act="palette">${PALETTES.map(([k, l, note]) => `<option value="${k}"${currentPalette() === k ? ' selected' : ''}>${l}${k === 'electric' ? ' (default)' : ''}</option>`).join('')}</select></div>
+      <select id="palette" data-act="palette">${PALETTES.filter(([k]) => themesFor(currentLayout()).includes(k)).map(([k, l]) => `<option value="${k}"${currentPalette() === k ? ' selected' : ''}>${l}${k === 'electric' ? ' (default)' : ''}</option>`).join('')}</select></div>
     <p class="fine">${h((PALETTES.find(([k]) => k === currentPalette()) || PALETTES[0])[2])}. Every theme has a light and a dark version.</p>
     <span class="lbl">Light or dark</span>
     ${opts('Light or dark', THEMES, currentTheme(), 'themeset')}

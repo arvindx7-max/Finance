@@ -38,6 +38,8 @@ jobs:
         run: node tests/v22.mjs
       - name: v22.1 checks in Chromium (icons, tile wrapping, groups and renaming; mock data only)
         run: node tests/v221.mjs
+      - name: v23 checks in Chromium (themes and Appearance setting; mock data only)
+        run: node tests/v23.mjs
       - name: Browser checks in WebKit, Safari's engine (same checks)
         run: node tests/e2e.mjs
         env:
