@@ -254,7 +254,7 @@ export function applyTheme(t) {
 export const PALETTES = [['electric', 'Electric', 'Violet and mint', ['#5B4BFF', '#12B886', '#1FA8F5']], ['lagoon', 'Lagoon', 'Deep teal and amber', ['#00806E', '#FFA41B', '#3D5AFE']], ['classic', 'Classic', 'The colours up to v18', ['#3B5BDB', '#0E8C7F', '#6FA3F7']],
   ['ocean', 'Ocean', 'Blue to teal, clear and bright', ['#1E5BD9', '#14BFBE', '#1E7FDB']], ['fresh', 'Fresh & Calm', 'Soft sky and green, light and airy', ['#0E8E8A', '#22B07D', '#CFEFD9']], ['midnight', 'Midnight Premium', 'Deep navy with gold', ['#10172A', '#F2C35B', '#7EA2FF']]];
 // v23 (I94): screen layouts. Classic is today's screens and stays the default. Each layout offers only the themes that fit it.
-export const LAYOUTS = [['classic', 'Classic', 'Today\'s screens']];
+export const LAYOUTS = [['classic', 'Classic', 'Today\'s screens'], ['frosted', 'Frosted', 'Soft glass cards on a sky background, floating tab bar']];
 export const LAYOUT_THEMES = { classic: ['electric', 'lagoon', 'classic', 'ocean', 'fresh', 'midnight'], frosted: ['ocean', 'fresh', 'midnight'], clear: ['ocean', 'fresh', 'midnight', 'classic'] };
 export function themesFor(layout) { return LAYOUT_THEMES[layout] || LAYOUT_THEMES.classic; }
 export function currentLayout() { try { const l = lock.demo && demoLook.layout ? demoLook.layout : localStorage.getItem('layout'); return LAYOUTS.some(([k]) => k === l) ? l : 'classic'; } catch { return 'classic'; } }

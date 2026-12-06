@@ -18,7 +18,7 @@
   // v19: colour theme (Electric by default)
   try { const p = localStorage.getItem('palette'); document.documentElement.dataset.palette = ['electric', 'lagoon', 'classic', 'ocean', 'fresh', 'midnight'].includes(p) ? p : 'electric'; } catch (e) { document.documentElement.dataset.palette = 'electric'; }
   // v23: layout (Classic by default)
-  try { const l = localStorage.getItem('layout'); document.documentElement.dataset.layout = l === 'classic' ? l : 'classic'; } catch (e) { document.documentElement.dataset.layout = 'classic'; }
+  try { const l = localStorage.getItem('layout'); document.documentElement.dataset.layout = ['classic', 'frosted'].includes(l) ? l : 'classic'; } catch (e) { document.documentElement.dataset.layout = 'classic'; }
 </script>
 <style>
 /* ---------- tokens ---------- */
@@ -638,6 +638,27 @@ body:not(.locked) #main::after { content: ""; display: block; height: 72px; }
 .keep-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .keep-list small { display: block; color: var(--muted); }
 .keep-paid { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+
+/* ---------- v23 (I94): Frosted layout. Same screens and data as Classic; soft glass cards on a sky background and a floating tab bar. light-dark() follows each theme's light or dark version. ---------- */
+:root[data-layout="frosted"][data-palette="ocean"] { --pg1: light-dark(#D7E8FB, #06101F); --pg2: light-dark(#E8F2FD, #0A1B33); --pg3: light-dark(#D9F3F2, #07222B); --glass: light-dark(rgba(255,255,255,.76), rgba(16,32,58,.66)); --glass-line: light-dark(rgba(255,255,255,.95), rgba(255,255,255,.10)); --glass-shadow: light-dark(rgba(30,80,160,.14), rgba(0,0,0,.45)); }
+:root[data-layout="frosted"][data-palette="fresh"] { --pg1: light-dark(#E1F2FF, #08171C); --pg2: light-dark(#E3F7F0, #0B2227); --pg3: light-dark(#D3EFDC, #0A2420); --glass: light-dark(rgba(255,255,255,.76), rgba(14,40,44,.66)); --glass-line: light-dark(rgba(255,255,255,.95), rgba(255,255,255,.10)); --glass-shadow: light-dark(rgba(14,110,100,.14), rgba(0,0,0,.45)); }
+:root[data-layout="frosted"][data-palette="midnight"] { --pg1: light-dark(#FAF7F0, #070B14); --pg2: light-dark(#F3EEE2, #0C1424); --pg3: light-dark(#EDE6D4, #0A101C); --glass: light-dark(rgba(255,255,255,.80), rgba(18,26,44,.68)); --glass-line: light-dark(rgba(255,255,255,.95), rgba(242,195,91,.16)); --glass-shadow: light-dark(rgba(60,50,20,.14), rgba(0,0,0,.5)); }
+html[data-layout="frosted"] body { background: transparent; padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+html[data-layout="frosted"] body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(165deg, var(--pg1), var(--pg2) 55%, var(--pg3)); }
+html[data-layout="frosted"] :is(.card, .hero, .tablewrap, .results, .banner, .modes, .periods button, .icon-btn, .btn) { background: var(--glass); border-color: var(--glass-line); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
+html[data-layout="frosted"] :is(.card, .hero, .tablewrap, .results) { box-shadow: 0 10px 30px -14px var(--glass-shadow); }
+html[data-layout="frosted"] .card { border-radius: 22px; }
+html[data-layout="frosted"] .hero { border-radius: 30px; }
+html[data-layout="frosted"] .periods [aria-selected="true"] { background: var(--chip); border-color: var(--chip); }
+html[data-layout="frosted"] .btn.primary, html[data-layout="frosted"] .btn[aria-pressed="true"] { background: var(--chip); color: var(--chip-ink); border-color: var(--chip); }
+@media (max-width: 959px) {
+  html[data-layout="frosted"] .tabbar { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 6px 6px; border: 1px solid var(--glass-line); border-radius: 28px; background: color-mix(in srgb, var(--surface) 93%, transparent); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); box-shadow: 0 14px 34px -10px var(--glass-shadow); }
+  html[data-layout="frosted"] .fab { bottom: calc(88px + env(safe-area-inset-bottom)); right: 20px; }
+}
+@media (min-width: 960px) {
+  html[data-layout="frosted"] .tabbar { background: color-mix(in srgb, var(--surface) 90%, transparent); border-right-color: var(--glass-line); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); }
+  html[data-layout="frosted"] body { padding-bottom: 0; }
+}
 </style>
 </head>
 <body>

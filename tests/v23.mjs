@@ -71,6 +71,48 @@ for (const [dn, vp] of [['phone', PHONE], ['mac', MAC]]) for (const scheme of ['
   ok(`${N}: no errors`, p.errs.length === 0, p.errs.join('; ')); await p.context().close();
 }
 
+
+// ---------- step 2: Frosted layout (phone and Mac, light and dark)
+for (const [dn, vp] of [['phone', PHONE], ['mac', MAC]]) for (const scheme of ['light', 'dark']) {
+  const N = `${dn} ${scheme} frosted`;
+  const p = await open(b, port, vp, { scheme });
+  await goSettings(p, vp);
+  ok(`${N}: I94 the Layout list is Classic, Frosted`, await p.evaluate(() => [...document.querySelectorAll('#layout option')].map((o) => o.value).join()) === 'classic,frosted');
+  await p.selectOption('#palette', 'electric'); await p.waitForTimeout(150); // a Classic-only theme
+  await p.selectOption('#layout', 'frosted'); await p.waitForTimeout(350);
+  const st = await p.evaluate(() => ({ lay: document.documentElement.dataset.layout, pal: document.documentElement.dataset.palette, stored: localStorage.getItem('layout'), opts: [...document.querySelectorAll('#palette option')].map((o) => o.value).join(), def: [...document.querySelectorAll('#palette option')].map((o) => /\(default\)/.test(o.textContent)).join() }));
+  ok(`${N}: I94 choosing Frosted replaces a theme that does not fit with Ocean`, st.lay === 'frosted' && st.pal === 'ocean' && st.stored === 'frosted', JSON.stringify(st));
+  ok(`${N}: I94 the Theme list is Ocean, Fresh & Calm, Midnight Premium, Ocean marked (default)`, st.opts === 'ocean,fresh,midnight' && st.def === 'true,false,false', JSON.stringify(st));
+  for (const k of NEW) {
+    await p.selectOption('#palette', k); await p.waitForTimeout(300);
+    const c = await p.evaluate(() => { const probe = (css) => { const e = document.createElement('i'); e.style.cssText = css; document.body.appendChild(e); const s = getComputedStyle(e); const r = { bg: s.backgroundColor, color: s.color }; e.remove(); return r; };
+      const cardBg = probe('background: var(--glass)').bg, pgs = ['--pg1', '--pg2', '--pg3'].map((n) => probe(`color: var(${n})`).color);
+      return { cardBg, pgs, bodyBg: getComputedStyle(document.body).backgroundColor, pre: getComputedStyle(document.body, '::before').backgroundImage.slice(0, 40), blur: getComputedStyle(document.querySelector('.card, .hero')).backdropFilter || getComputedStyle(document.querySelector('.card, .hero')).webkitBackdropFilter }; });
+    const num = (s) => s.match(/[\d.]+/g).map(Number);
+    const over = (g, bgc) => { const [r, gg, bb, a = 1] = num(g), [R, G, B] = num(bgc); return `rgb(${Math.round(r * a + R * (1 - a))}, ${Math.round(gg * a + G * (1 - a))}, ${Math.round(bb * a + B * (1 - a))})`; };
+    const [paperInk, mutedInk] = await Promise.all([rgb(p, '--ink'), rgb(p, '--muted')]);
+    const worst = c.pgs.map((pg) => { const m = over(c.cardBg, pg); return [ratio(paperInk, m), ratio(mutedInk, m)]; });
+    ok(`${N}: I94 ${k} text on glass cards is readable on every part of the background (ink 7:1, muted 4.5:1)`, worst.every(([a, m]) => a >= 7 && m >= 4.5), JSON.stringify(worst));
+    ok(`${N}: I94 ${k} sky background and frosted cards are on`, c.bodyBg === 'rgba(0, 0, 0, 0)' && /gradient/.test(c.pre) && /blur/.test(c.blur || ''), JSON.stringify(c));
+  }
+  await p.selectOption('#palette', 'ocean');
+  // every screen: nothing sticks out sideways; the floating tab bar never hides the last line
+  for (const tab of ['overview', 'months', 'insights', 'review', 'data']) {
+    await p.click(`.tabbar [data-tab=${tab}]`); await p.waitForTimeout(450);
+    const g = await p.evaluate(() => { window.scrollTo(0, document.body.scrollHeight); const tb = document.querySelector('.tabbar').getBoundingClientRect(); const last = [...document.querySelectorAll('#main > *')].filter((e) => e.getBoundingClientRect().height > 0).pop(); const lr = last ? last.getBoundingClientRect() : null; return { sw: document.documentElement.scrollWidth, iw: innerWidth, tbLeft: Math.round(tb.left), tbTop: Math.round(tb.top), tbBottom: Math.round(innerHeight - tb.bottom), tbW: Math.round(tb.width), lastBottom: lr ? Math.round(lr.bottom) : 0 }; });
+    ok(`${N}: I94 ${tab} does not scroll sideways`, g.sw <= g.iw + 1, JSON.stringify(g));
+    if (vp === PHONE) ok(`${N}: I94 ${tab} the floating tab bar floats and does not cover the last line`, g.tbLeft > 4 && g.tbBottom > 4 && g.tbW < g.iw - 8 && g.lastBottom <= g.tbTop + 1, JSON.stringify(g));
+    else ok(`${N}: I94 ${tab} the Mac sidebar stays a sidebar`, g.tbLeft === 0 && g.tbW >= 200, JSON.stringify(g));
+  }
+  await goSettings(p, vp);
+  await p.reload(); await p.waitForTimeout(600);
+  ok(`${N}: I94 Frosted and the theme come back after a restart`, await p.evaluate(() => document.documentElement.dataset.layout === 'frosted' && document.documentElement.dataset.palette === 'ocean'));
+  await goSettings(p, vp);
+  await p.selectOption('#layout', 'classic'); await p.waitForTimeout(250);
+  ok(`${N}: I94 going back to Classic keeps a theme that fits and offers all six`, await p.evaluate(() => document.documentElement.dataset.layout === 'classic' && document.documentElement.dataset.palette === 'ocean' && document.querySelectorAll('#palette option').length === 6));
+  ok(`${N}: no errors`, p.errs.length === 0, p.errs.join('; ')); await p.context().close();
+}
+
 // ---------- demo: the look chosen in a demo is not stored
 {
   const p = await open(b, port, PHONE, { load: false });
@@ -78,8 +120,8 @@ for (const [dn, vp] of [['phone', PHONE], ['mac', MAC]]) for (const scheme of ['
   await p.click('[data-act=seedemo]'); await p.waitForTimeout(800);
   const s = await p.$('#main .start [data-act=opendemo]'); if (s) { await s.click(); await p.waitForSelector('#main .topbar'); await p.waitForTimeout(400); }
   const ls0 = await p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
-  const look = await p.evaluate(async () => { const v = await import('./views.js'); v.applyPalette('fresh'); v.applyLayout('classic'); return { pal: v.currentPalette(), lay: v.currentLayout(), attr: document.documentElement.dataset.palette }; });
-  ok('demo: I93 a theme chosen in the demo shows', look.pal === 'fresh' && look.attr === 'fresh' && look.lay === 'classic', JSON.stringify(look));
+  const look = await p.evaluate(async () => { const v = await import('./views.js'); v.applyLayout('frosted'); v.applyPalette('fresh'); return { pal: v.currentPalette(), lay: v.currentLayout(), attr: document.documentElement.dataset.palette }; });
+  ok('demo: I93 a theme chosen in the demo shows', look.pal === 'fresh' && look.attr === 'fresh' && look.lay === 'frosted' && look.attr === 'fresh', JSON.stringify(look));
   ok('demo: I93/I94 the demo look is not written to storage', ls0 === await p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort())));
   ok('demo: no errors', p.errs.length === 0, p.errs.join('; ')); await p.context().close();
 }
