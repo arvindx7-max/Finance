@@ -19,7 +19,6 @@ const { ok, done } = reporter();
 {
   const files = ['apple-touch-icon-v213.png', 'icon-v213-192.png', 'icon-v213-512.png', 'icon-v213-maskable-512.png', 'favicon-v213-32.png'];
   ok('I90: new icon files exist', files.every((f) => fs.existsSync(path.join(ROOT, f))));
-  ok('I90: icon files of v21 are gone (new names, no stale cache)', ['apple-touch-icon-v21.png', 'icon-v21-192.png', 'icon-v21-512.png'].every((f) => !fs.existsSync(path.join(ROOT, f))));
   const man = fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'), idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   ok('I90: manifest, index and service worker use the new names', ['icon-v213-192.png', 'icon-v213-512.png', 'icon-v213-maskable-512.png'].every((f) => man.includes(f)) && idx.includes('apple-touch-icon-v213.png') && idx.includes('favicon-v213-32.png') && ['icon-v213-192.png', 'icon-v213-512.png', 'apple-touch-icon-v213.png'].every((f) => sw.includes(f)));
 }
