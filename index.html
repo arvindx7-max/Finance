@@ -708,7 +708,7 @@ html[data-layout="clear"] .card { border-radius: 16px; box-shadow: none; }
   .overview.clear-ov .clear-hero { position: static; grid-row: auto; grid-column: 1 / -1; }
   .overview.clear-ov .kpis, .overview.clear-ov .chart-grid, .overview.clear-ov .clear-detail { grid-column: 1 / -1; }
   .overview.clear-ov .kpis .kpi b { font-size: 24px; }
-  .cv-wrap { display: grid; grid-template-columns: minmax(320px, 4fr) 8fr; gap: 12px; align-items: start; padding: 0 12px; } .cv-wrap .card { margin: 0 0 12px; } .cv-body .tablewrap { margin: 0; }
+  .cv-wrap { display: grid; grid-template-columns: minmax(320px, 4fr) minmax(0, 8fr); gap: 12px; align-items: start; padding: 0 12px; } .cv-wrap .card { margin: 0 0 12px; } .cv-body { min-width: 0; } .cv-body .tablewrap { margin: 0; }
 }
 </style>
 </head>
