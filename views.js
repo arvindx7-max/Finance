@@ -838,7 +838,7 @@ export function settingsView() {
       <select id="layout" data-act="layout">${LAYOUTS.map(([k, l]) => `<option value="${k}"${currentLayout() === k ? ' selected' : ''}>${l}${k === 'classic' ? ' (default)' : ''}</option>`).join('')}</select></div>
     <p class="fine">${h(LAYOUTS.find(([k]) => k === currentLayout())[2])}. The themes below are the ones that fit this layout.</p>
     <div class="theme-row"><label for="palette">Theme</label><span class="dots" aria-hidden="true">${(PALETTES.find(([k]) => k === currentPalette()) || PALETTES[0])[3].map((c) => `<i style="background:${c}"></i>`).join('')}</span>
-      <select id="palette" data-act="palette">${PALETTES.filter(([k]) => themesFor(currentLayout()).includes(k)).map(([k, l]) => `<option value="${k}"${currentPalette() === k ? ' selected' : ''}>${l}${k === 'electric' ? ' (default)' : ''}</option>`).join('')}</select></div>
+      <select id="palette" data-act="palette">${PALETTES.filter(([k]) => themesFor(currentLayout()).includes(k)).map(([k, l]) => `<option value="${k}"${currentPalette() === k ? ' selected' : ''}>${l}${k === themesFor(currentLayout())[0] ? ' (default)' : ''}</option>`).join('')}</select></div>
     <p class="fine">${h((PALETTES.find(([k]) => k === currentPalette()) || PALETTES[0])[2])}. Every theme has a light and a dark version.</p>
     <span class="lbl">Light or dark</span>
     ${opts('Light or dark', THEMES, currentTheme(), 'themeset')}

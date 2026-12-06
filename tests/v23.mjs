@@ -12,8 +12,13 @@ const NEW = ['ocean', 'fresh', 'midnight'];
   const idx = rd('index.html'), sw = rd('sw.js'), wf = rd('.github/workflows/tests.yml'), pk = rd('tests/package.json');
   for (const k of NEW) ok(`I93: ${k} has a light, a dark and an automatic-dark style`, idx.includes(`:root[data-palette="${k}"] {`) && idx.includes(`:root[data-palette="${k}"][data-theme="dark"]`) && idx.includes(`:root[data-palette="${k}"]:not([data-theme="light"])`));
   ok('I93: the first-paint script knows every theme and the layout', NEW.every((k) => idx.includes(`'${k}'`)) && idx.includes("getItem('layout')"));
+  for (const k of NEW) { // Gemini I1: the automatic-dark block must always equal the dark block
+    const dark = idx.match(new RegExp(`:root\\[data-palette="${k}"\\]\\[data-theme="dark"\\] \\{(.*)\\}`))[1].trim();
+    const auto = idx.match(new RegExp(`:root\\[data-palette="${k}"\\]:not\\(\\[data-theme="light"\\]\\) \\{(.*?)\\} \\}`))[1].trim();
+    ok(`I93: ${k} automatic-dark values equal the dark values`, dark.length > 100 && dark === auto);
+  }
   ok('v23: service worker version is fin-v23', /VERSION\s*=\s*'fin-v23'/.test(sw));
-  ok('v23: this suite runs in the workflow and in npm test', wf.includes('tests/v23.mjs') && pk.includes('node v23.mjs'));
+  ok('v23: this suite runs in the workflow and in npm test', wf.includes('tests/v23.mjs') && /v23 checks in WebKit[\s\S]*?tests\/v23\.mjs[\s\S]*?BROWSER: webkit/.test(wf) && pk.includes('node v23.mjs'));
 }
 const { s: srv, port } = await serve(); const b = await launch();
 const lum = (hex) => { const m = hex.match(/\d+/g).map(Number); const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); };
@@ -45,10 +50,11 @@ for (const [dn, vp] of [['phone', PHONE], ['mac', MAC]]) for (const scheme of ['
   ok(`${N}: I94 Settings shows Layout, then Theme, then Light or dark`, await p.evaluate(() => { const a = document.querySelector('#layout'), t = document.querySelector('#palette'); return !!a && !!t && !!(a.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING); }));
   ok(`${N}: I94 Layout starts as Classic (default)`, await p.evaluate(() => document.querySelector('#layout').value === 'classic' && /Classic \(default\)/.test(document.querySelector('#layout').selectedOptions[0].textContent) && document.documentElement.dataset.layout === 'classic'));
   const opts = await p.evaluate(() => [...document.querySelectorAll('#palette option')].map((o) => o.value).join());
+  ok(`${N}: I94 (default) marks the first theme of the layout list`, await p.evaluate(() => [...document.querySelectorAll('#palette option')].map((o) => /\(default\)/.test(o.textContent)).join() === 'true,false,false,false,false,false'));
   ok(`${N}: I94 the Theme list is the Classic list`, opts === 'electric,lagoon,classic,ocean,fresh,midnight', opts);
   for (const k of NEW) {
     await p.selectOption('#palette', k); await p.waitForTimeout(250);
-    const r = await p.evaluate(() => { const h = document.querySelector('.hero-top, .hero'); return { pal: document.documentElement.dataset.palette, stored: localStorage.getItem('palette'), meta: document.querySelector('meta[name=theme-color]').content, hero: h ? getComputedStyle(h).backgroundImage + '|' + getComputedStyle(h).backgroundColor : '' }; });
+    const r = await p.evaluate(() => ({ pal: document.documentElement.dataset.palette, stored: localStorage.getItem('palette'), meta: document.querySelector('meta[name=theme-color]').content }));
     ok(`${N}: I93 ${k} applies, is stored and sets the browser bar colour`, r.pal === k && r.stored === k && /^#/.test(r.meta), JSON.stringify(r));
     const [paper, ink, muted] = await Promise.all([rgb(p, '--paper'), rgb(p, '--ink'), rgb(p, '--muted')]);
     const scheme2 = await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme);

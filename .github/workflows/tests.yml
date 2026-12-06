@@ -56,3 +56,7 @@ jobs:
         run: node tests/v21b.mjs
         env:
           BROWSER: webkit
+      - name: v23 checks in WebKit (themes and Appearance setting)
+        run: node tests/v23.mjs
+        env:
+          BROWSER: webkit
