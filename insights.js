@@ -173,9 +173,11 @@ export function dueThisMonth(agg, today = new Date()) {
   const items = [], paid = []; let known = 0;
   for (const [line, ts] of Object.entries(byLine)) {
     ts.sort((a, b) => a.date.localeCompare(b.date));
+    const upto = ts.filter((t) => monthOf(t.date) <= cur); // bookings after today's month are ignored, the rest still count
+    if (!upto.length) continue;
+    ts.length = 0; ts.push(...upto);
     const months = [...new Set(ts.map((t) => monthOf(t.date)))];
     const lastM = months[months.length - 1];
-    if (lastM > cur) continue; // booked in a future month (data after today): ignore
     if (lastM === cur) { const cm = ts.filter((t) => monthOf(t.date) === cur); paid.push({ label: lineLabel(line), line, amount: r2(sum(cm.map((t) => -t.amount))) }); if (months.length >= 2) known++; continue; }
     if (months.length < 2) continue; // a rhythm needs at least two months
     known++;
@@ -186,7 +188,7 @@ export function dueThisMonth(agg, today = new Date()) {
     if (monthDiff(lastM, cur) % gap !== 0 || monthDiff(lastM, cur) > gap * 3) continue; // not due this month, or the line has gone quiet
     const usual = +lastTx[lastTx.length - 1].date.slice(8, 10);
     const d = Math.min(usual, dim);
-    if (!multi && d < day) continue; // its usual day has passed and it is not booked yet: do not count it (the statement may simply be missing)
+    if (d < day) continue; // its usual day (for several bookings: the latest day of last time) has passed and it is not booked yet: do not count it (the statement may simply be missing)
     items.push({ label: lineLabel(line), line, amount: r2(amount), day: multi ? null : d, multi });
   }
   items.sort((a, b) => (a.day ?? 99) - (b.day ?? 99));

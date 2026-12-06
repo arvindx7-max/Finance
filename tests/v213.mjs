@@ -50,6 +50,14 @@ for (const [dn, vp] of [['iPhone', PHONE], ['Mac', MAC]]) for (const scheme of [
   ok(`${N}: B65 the hint offers income lines`, (await p.$$('#sheet .moneyin option')).length >= 3);
   const first = await p.evaluate(() => document.querySelector('#sheet [data-txline]:not(.x)').closest('.fgroup').querySelector('select').querySelector('optgroup').label);
   ok(`${N}: I88 "New line…" is at the top of the line picker`, first === 'Something else', first);
+  await p.selectOption('#sheet .moneyin select', '__new'); await p.waitForSelector('form[data-act=newline]');
+  const nl = await p.evaluate(() => ({ sec: document.querySelector('form[data-act=newline] select[name=sec]').value, hidden: [...document.querySelectorAll('form[data-act=newline] label.grp')].every((e) => e.hidden) }));
+  ok(`${N}: I1 "New line…" from the money-in hint presets the Income section`, nl.sec === 'income', JSON.stringify(nl));
+  ok(`${N}: F3 the Group choice is hidden for a non-Variable section`, nl.hidden);
+  await p.selectOption('form[data-act=newline] select[name=sec]', 'variable');
+  ok(`${N}: F3 the Group choice shows when Variable is chosen`, await p.evaluate(() => [...document.querySelectorAll('form[data-act=newline] label.grp')].every((e) => !e.hidden)));
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  await openTx(p, 'Shop A', ids.a);
   await p.selectOption('#sheet .moneyin select', 'in.employerOther'); await p.waitForTimeout(500);
   const ln = await p.evaluate((id) => window.__app.state.agg.rows.find((t) => t.id === id).line, ids.a);
   ok(`${N}: B65 one choice moves it to an income line`, ln === 'in.employerOther', ln);
@@ -69,7 +77,10 @@ for (const [dn, vp] of [['iPhone', PHONE], ['Mac', MAC]]) for (const scheme of [
   const before = await p.evaluate(() => { const st = window.__app.state; const t = st.agg.rows.find((x) => x.amount === -12.5); st.settings.profile.lines.push({ id: 'c.test_trip', sec: 'onetime', label: 'Test Trip', group: '' }); st.settings.txRules[t.id] = 'c.test_trip'; window.__app.refresh(); const s = st.agg.summary.find((m) => m.month === '2026-03'); return { spent: s.spent, ot: s.onetime, variable: s.variable }; });
   await p.click('[data-tab=data]'); await p.waitForTimeout(300); await p.click('[data-act=manage]'); await p.waitForSelector('[data-secline="c.test_trip"]');
   await p.click('[data-secline="c.test_trip"]'); await p.waitForSelector('form[data-act=secline]');
-  await p.selectOption('form[data-act=secline] select[name=sec]', 'variable'); await p.click('form[data-act=secline] button.primary'); await p.waitForTimeout(600);
+  ok(`${N}: F3 the section sheet hides Group for a One-time line`, await p.evaluate(() => document.querySelector('form[data-act=secline] label.grp').hidden));
+  await p.selectOption('form[data-act=secline] select[name=sec]', 'variable');
+  ok(`${N}: F3 the section sheet shows Group once Variable is chosen`, await p.evaluate(() => !document.querySelector('form[data-act=secline] label.grp').hidden));
+  await p.click('form[data-act=secline] button.primary'); await p.waitForTimeout(600);
   const after = await p.evaluate(() => { const st = window.__app.state; const s = st.agg.summary.find((m) => m.month === '2026-03'); return { spent: s.spent, ot: s.onetime, variable: s.variable, sec: st.settings.profile.lines.find((l) => l.id === 'c.test_trip').sec }; });
   ok(`${N}: I89 the line moves to the new section`, after.sec === 'variable' && Math.abs(after.variable - before.variable - 12.5) < 0.005 && Math.abs(before.ot - after.ot - 12.5) < 0.005, JSON.stringify([before, after]));
   ok(`${N}: I89 total spent does not change`, Math.abs(after.spent - before.spent) < 0.005);

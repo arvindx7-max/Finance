@@ -596,7 +596,7 @@ function moneyInHint(t) {
   if (!(t.amount > 0) || !t.line) return '';
   const m = lineMeta(t.line); if (!m || !['fixed', 'variable', 'onetime'].includes(m.sec)) return '';
   const inc = lines().filter((l) => l.sec === 'income');
-  return `<div class="sugg moneyin"><span class="lbl">This is money in. On “${h(lineLabel(t.line))}” it reduces your costs (shown as minus). If it is a refund, keep it. If it is income, move it:</span><label class="frow"><span>Move to an income line</span><select data-txline="${h(t.id)}"><option value="" selected>Choose…</option>${inc.map((l) => `<option value="${h(l.id)}">${h(l.label)}</option>`).join('')}<option value="__new">＋ New line…</option></select></label></div>`;
+  return `<div class="sugg moneyin"><span class="lbl">This is money in. On “${h(lineLabel(t.line))}” it reduces your costs (shown as minus). If it is a refund, keep it. If it is income, move it:</span><label class="frow"><span>Move to an income line</span><select data-txline="${h(t.id)}" data-moneyin="1"><option value="" selected>Choose…</option>${inc.map((l) => `<option value="${h(l.id)}">${h(l.label)}</option>`).join('')}<option value="__new">＋ New line…</option></select></label></div>`;
 }
 export function txList(txs, allDefault = false, review = false) {
   return `<ul class="txs">${[...txs].sort((x, y) => y.date.localeCompare(x.date)).map((t) => {
@@ -650,7 +650,7 @@ export function sectionSheet(id) {
   sheet(`<h2>Move “${h(l.label)}” to another section</h2>
   <form class="stack" data-act="secline" data-id="${h(id)}">
     <label>Section<select name="sec">${USER_SECTIONS.map((s) => `<option value="${s}"${s === l.sec ? ' selected' : ''}>${h(SECTIONS[s])}</option>`).join('')}</select></label>
-    <label class="grp">Group (Variable only)<select name="group"><option value="">No group</option>${groups.map((g) => `<option${g === l.group ? ' selected' : ''}>${h(g)}</option>`).join('')}</select></label>
+    <label class="grp"${l.sec === 'variable' ? '' : ' hidden'}>Group<select name="group"><option value="">No group</option>${groups.map((g) => `<option${g === l.group ? ' selected' : ''}>${h(g)}</option>`).join('')}</select></label>
     <p class="fine">All bookings on this line move with it. Totals spent and saved stay the same; only the section changes.</p>
     <button class="btn primary">Move</button>
   </form>`);
@@ -662,8 +662,8 @@ export function newLineSheet(ctx, presetSec = 'variable', presetName = '') {
   <form class="stack" data-act="newline">
     <label>Name<input name="label" required value="${h(presetName)}" placeholder="e.g. Netflix, Laptop, Kita fees"></label>
     <label>Section<select name="sec">${USER_SECTIONS.map((s) => `<option value="${s}"${s === presetSec ? ' selected' : ''}>${h(SECTIONS[s])}</option>`).join('')}</select></label>
-    <label class="grp">Group (variable only)<select name="group">${groups.map((g) => `<option>${h(g)}</option>`).join('')}<option value="__newgroup">New group…</option></select></label>
-    <label class="grp">New group name<input name="newgroup" placeholder="Only if you chose New group"></label>
+    <label class="grp"${presetSec === 'variable' ? '' : ' hidden'}>Group<select name="group">${groups.map((g) => `<option>${h(g)}</option>`).join('')}<option value="__newgroup">New group…</option></select></label>
+    <label class="grp"${presetSec === 'variable' ? '' : ' hidden'}>New group name<input name="newgroup" placeholder="Only if you chose New group"></label>
     <button class="btn primary">Create${ctx ? ' and assign' : ''}</button>
     
   </form>`);

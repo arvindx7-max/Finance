@@ -261,10 +261,14 @@ document.addEventListener('change', async (e) => {
   if (t.form && t.form.dataset.dlgform !== undefined && t.name === 'amountMode') { syncMappingForm(t.form); return; }
   if (t.dataset.skipempty !== undefined) { const on = t.checked; await change(on ? 'Months with nothing in them are skipped' : 'All months are shown', (s) => { s.skipEmptyMonths = on; }); return; }
   if (t.dataset.act === 'palette') { applyPalette(t.value); render(); return; }
+  if (t.name === 'sec' && t.closest('form[data-act="secline"], form[data-act="newline"]')) { // the Group choice only matters for Variable
+    t.closest('form').querySelectorAll('label.grp').forEach((el) => { el.hidden = t.value !== 'variable'; });
+    return;
+  }
   if (t.dataset.txline !== undefined && t.value) {
     const allBox = document.querySelector(`[data-txall="${CSS.escape(t.dataset.txline)}"]`);
     const all_ = !!(allBox && allBox.checked);
-    if (t.value === '__new') { newLineSheet({ txId: t.dataset.txline, all: all_ }); return; }
+    if (t.value === '__new') { newLineSheet({ txId: t.dataset.txline, all: all_ }, t.dataset.moneyin ? 'income' : 'variable'); return; }
     await assign(t.dataset.txline, t.value, all_);
     const li = t.closest('li'); if (li) li.classList.add('saved');
   }

@@ -29,6 +29,24 @@ const D = (y, m, d) => new Date(y, m - 1, d);
   ok('I91: statements older than last month are too old to say what is due (stale)', dueThisMonth(agg, D(2026, 9, 10)).stale === true && dueThisMonth(agg, D(2026, 6, 10)).stale === false);
   ok('I91: nothing is counted when the usual day has passed and nothing is booked', dueThisMonth(agg, D(2026, 6, 28)).items.length === 0);
 }
+// Gemini review fixes (F1, F2) and more cases (I3)
+{
+  const mk = (rs) => aggregate(rs, settings());
+  const future = mk([...rows, R('f1', '2026-08-01', -1500, 'Shop B')]);
+  const df = dueThisMonth(future, D(2026, 6, 1));
+  ok('F1: a booking dated after today does not hide the line (earlier months still give the rhythm)', df.items.some((x) => x.line === 'fx.rent' && x.amount === 1500), JSON.stringify(df.items));
+  const multi = mk([R('a1', '2026-03-01', -10, 'Shop B'), R('a2', '2026-03-15', -20, 'Shop B'), R('a3', '2026-04-01', -10, 'Shop B'), R('a4', '2026-04-15', -20, 'Shop B')]);
+  ok('F2: a line with several bookings is counted while its latest usual day is still ahead', dueThisMonth(multi, D(2026, 5, 1)).items[0]?.amount === 30);
+  ok('F2: a line with several bookings is dropped once its latest usual day has passed', dueThisMonth(multi, D(2026, 5, 20)).items.length === 0);
+  const eom = mk([R('e1', '2026-01-31', -45.9, 'Shop A'), R('e2', '2026-03-31', -45.9, 'Shop A')]);
+  const de = dueThisMonth(eom, D(2026, 5, 30));
+  ok('I3: the usual day is capped to the month length (a 31st booking day stays 31 in a 31-day month; a passed 28th is dropped)', de.items.length === 1 && de.items[0].day === 31 && dueThisMonth(mk([R('e1', '2026-01-31', -45.9, 'Shop A'), R('e2', '2026-02-28', -45.9, 'Shop A')]), D(2026, 4, 29)).items.length === 0);
+  const half = mk([R('h1', '2026-03-01', -100, 'Test Online Store'), R('h2', '2026-09-01', -100, 'Test Online Store')]);
+  ok('I3: a half-yearly payment is due only in its own month', dueThisMonth(half, D(2027, 3, 1)).items.length === 1 && dueThisMonth(half, D(2026, 12, 1)).items.length === 0);
+  const quiet = mk([R('s1', '2026-03-15', -45.9, 'Shop A'), R('s2', '2026-04-15', -45.9, 'Shop A')]);
+  ok('I3: a line that has gone quiet for more than three gaps is not counted', dueThisMonth(quiet, D(2026, 9, 1)).items.length === 0);
+  ok('I3: with no bookings at all the tile data is empty', (() => { const d = dueThisMonth(mk([]), D(2026, 6, 1)); return d.items.length === 0 && d.known === 0; })());
+}
 const { port } = await serve(); const b = await launch();
 const csvFile = (name, text) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
 const rulesF = { name: 'rules_test.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(rulesFile())) };
