@@ -1,5 +1,5 @@
-// v22.1 checks: B66 icons and service worker, B67 tile wrapping, B68 workflow, I92 groups and renaming. Mock data only (ledger values).
-import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+// v22.1 checks: B69 original logo, B66 icons and service worker, B67 tile wrapping, B68 workflow, I92 groups and renaming. Mock data only (ledger values).
+import fs from 'node:fs'; import crypto from 'node:crypto'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import { serve, launch, open, confirmDialog, PHONE, MAC } from './lib.mjs';
 import { reporter } from './report.mjs';
 import { rulesFile } from './mock.mjs';
@@ -9,9 +9,16 @@ const { ok, done } = reporter();
 const rd = (f) => fs.readFileSync(path.join(ROOT, f));
 const LONG = 'Test Line With A Very Long Name That Must Wrap Inside The Tile';
 
-// ---------- B66: old icon names stay, as copies of the new icon
-for (const [o, n] of [['apple-touch-icon-v21.png', 'apple-touch-icon-v213.png'], ['icon-v21-192.png', 'icon-v213-192.png'], ['icon-v21-512.png', 'icon-v213-512.png'], ['icon-v21-maskable-512.png', 'icon-v213-maskable-512.png'], ['favicon-v21-32.png', 'favicon-v213-32.png']])
-  ok(`B66: ${o} still exists and is the new icon`, fs.existsSync(path.join(ROOT, o)) && rd(o).equals(rd(n)));
+// ---------- B69: the original logo (first icon set of v19.1), byte for byte, under new names
+const ORIGINAL = {"apple-touch-icon-v221.png": "117ed41a4a07015755ee889c0f6c61c3cded61d14024fb157890c2e87a42b887", "favicon-v221-32.png": "a1bf38753f9757083e3b07f4ad7e747703bd5c3a9ad1a7f70afc52317b5b620e", "icon-v221-192.png": "aa8c8c9a5facbe031e56a30d938d16e5e9f5f76a6c8e2c5f53a8ac424cae7041", "icon-v221-512.png": "5465b5fbb10c9dc6e7bcaef9c7142ec8bb08a038a5c93740563250e2eac86774", "icon-v221-maskable-512.png": "ce638dc384d9704cd26b62257b4de00c1400095e2ad28c3ace772044ce177d69"};
+for (const [f, sum] of Object.entries(ORIGINAL)) ok(`B69: ${f} is the original logo file`, fs.existsSync(path.join(ROOT, f)) && crypto.createHash('sha256').update(rd(f)).digest('hex') === sum);
+{
+  const man = rd('manifest.webmanifest').toString(), idx = rd('index.html').toString(), sw = rd('sw.js').toString();
+  ok('B69: manifest, index and service worker use the v221 names', ['icon-v221-192.png', 'icon-v221-512.png', 'icon-v221-maskable-512.png'].every((f) => man.includes(f)) && idx.includes('apple-touch-icon-v221.png') && idx.includes('favicon-v221-32.png') && ['icon-v221-192.png', 'icon-v221-512.png', 'apple-touch-icon-v221.png'].every((f) => sw.includes(f)));
+}
+// ---------- B66: old icon names stay, now as copies of the original logo
+for (const s of ['v21', 'v213']) for (const [o, n] of [[`apple-touch-icon-${s}.png`, 'apple-touch-icon-v221.png'], [`icon-${s}-192.png`, 'icon-v221-192.png'], [`icon-${s}-512.png`, 'icon-v221-512.png'], [`icon-${s}-maskable-512.png`, 'icon-v221-maskable-512.png'], [`favicon-${s}-32.png`, 'favicon-v221-32.png']])
+  ok(`B66: ${o} still exists and is the original logo`, fs.existsSync(path.join(ROOT, o)) && rd(o).equals(rd(n)));
 {
   const sw = rd('sw.js').toString();
   ok('B66: the page, manifest and icons are fetched from the network first', /navigate/.test(sw) && /destination === 'image'/.test(sw) && /webmanifest/.test(sw));

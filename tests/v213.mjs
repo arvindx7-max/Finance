@@ -17,17 +17,17 @@ const { ok, done } = reporter();
 }
 // ---------- icons
 {
-  const files = ['apple-touch-icon-v213.png', 'icon-v213-192.png', 'icon-v213-512.png', 'icon-v213-maskable-512.png', 'favicon-v213-32.png'];
+  const files = ['apple-touch-icon-v221.png', 'icon-v221-192.png', 'icon-v221-512.png', 'icon-v221-maskable-512.png', 'favicon-v221-32.png'];
   ok('I90: new icon files exist', files.every((f) => fs.existsSync(path.join(ROOT, f))));
   const man = fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'), idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  ok('I90: manifest, index and service worker use the new names', ['icon-v213-192.png', 'icon-v213-512.png', 'icon-v213-maskable-512.png'].every((f) => man.includes(f)) && idx.includes('apple-touch-icon-v213.png') && idx.includes('favicon-v213-32.png') && ['icon-v213-192.png', 'icon-v213-512.png', 'apple-touch-icon-v213.png'].every((f) => sw.includes(f)));
+  ok('I90: manifest, index and service worker use the new names', ['icon-v221-192.png', 'icon-v221-512.png', 'icon-v221-maskable-512.png'].every((f) => man.includes(f)) && idx.includes('apple-touch-icon-v221.png') && idx.includes('favicon-v221-32.png') && ['icon-v221-192.png', 'icon-v221-512.png', 'apple-touch-icon-v221.png'].every((f) => sw.includes(f)));
 }
 const { port } = await serve(); const b = await launch();
 {
   const p = await (await b.newContext()).newPage(); await p.goto(`http://localhost:${port}/index.html`);
-  const res = await p.evaluate(async () => { const img = new Image(); img.src = 'apple-touch-icon-v213.png'; await img.decode(); const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; const strong = []; for (let i = 0; i < d.length; i += 4) { const dist = Math.hypot(d[i] - 252, d[i + 1] - 246, d[i + 2] - 236); if (dist > 235) strong.push([d[i], d[i + 1], d[i + 2]]); } const off = strong.filter(([r, g, bl]) => Math.abs(r - 0x3b) > 40 || Math.abs(g - 0x5b) > 40 || Math.abs(bl - 0xdb) > 40).length; return { strong: strong.length, off, corner: [...x.getImageData(2, 2, 1, 1).data].join(',') }; });
-  ok('I90: the mark is one solid colour (no gradient)', res.strong > 300 && res.off === 0, JSON.stringify(res));
-  ok('I90: plain light background', res.corner === '252,246,236,255', res.corner);
+  const res = await p.evaluate(async () => { const img = new Image(); img.src = 'apple-touch-icon-v221.png'; await img.decode(); const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; const strong = []; for (let i = 0; i < d.length; i += 4) { const dist = Math.hypot(d[i] - 252, d[i + 1] - 246, d[i + 2] - 236); if (dist > 235) strong.push([d[i], d[i + 1], d[i + 2]]); } const off = strong.filter(([r, g, bl]) => Math.abs(r - 0x3b) > 40 || Math.abs(g - 0x5b) > 40 || Math.abs(bl - 0xdb) > 40).length; return { strong: strong.length, off, corner: [...x.getImageData(2, 2, 1, 1).data].join(',') }; });
+  ok('I90 replaced by B69 (v22.1): the icon is the original gradient logo again', res.strong > 300 && res.off > 0, JSON.stringify(res));
+  ok('B69: plain light background', /^25[0-4],24[4-8],23[4-9],255$/.test(res.corner), res.corner);
   await p.context().close();
 }
 // ---------- browser
