@@ -90,6 +90,7 @@ export const DEFAULT_SETTINGS = {
   trips: [],         // [{ name, from, to, scope: 'dining'|'all' }] — spend in these dates gets its own trip line
   flagDismissed: {}, // tx id -> true: large bookings confirmed as regular spend
   notes: {},         // tx id -> your note on that booking
+  txNames: {},       // I88: tx id -> a name you typed for that booking (shown instead of the shop name)
   budgets: {},       // variable group -> monthly budget in €
   goal: null,        // { year, amount } yearly savings goal
   savingsStart: null, // { month, amount }: savings account balance at the start of that month (for the estimate)
@@ -262,7 +263,7 @@ export function aggregate(txs, settings) {
   const gone = settings.manualGone || {};
   // I81: cash spending paid from an ATM withdrawal only counts while ATM withdrawals are kept out of spending (settings.cash 'track').
   const hidden = (t) => gone[t.id] || (t.source === 'manual' && t.manual && t.manual.atm && settings.cash !== 'track');
-  const rows = txs.filter((t) => monthOf(t.date) >= start && !hidden(t)).map((t) => ({ ...t, line: classify(t, settings) }));
+  const rows = txs.filter((t) => monthOf(t.date) >= start && !hidden(t)).map((t) => ({ ...t, line: classify(t, settings), vendor: (settings.txNames || {})[t.id] || t.vendor }));
   pairOwnTransfers(rows, settings);
   const months = [...new Set(rows.map((t) => monthOf(t.date)))].sort();
   const cell = {};

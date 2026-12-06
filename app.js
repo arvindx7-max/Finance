@@ -12,7 +12,7 @@ import { applyMotion, setMotion } from './motion.js';
 import { exportBackup, exportExcel, exportRules, importFiles } from './io.js';
 import { syncMappingForm } from './banks.js';
 import { countRest, entrySheet, removeEntry, saveEntry, syncEntryForm } from './entries.js';
-import { APP_VERSION, addUserRule, applyPalette, applyTheme, currentPalette, assign, budgetSheet, createLine, currentTheme, drillSheet, forgetView, goalSheet, isDark, ld, lineHtml, lineBack, lineSheet, undoReviewAnswer, debugSheet, manageSheet, monthsIn, newLineSheet, oneTimeSheet, overviewSheet, periodLabel, render, ruleMatches, ruleSheetHtml, savBalSheet, searchHits, searchResults, takePendingNew, txList } from './views.js';
+import { APP_VERSION, addUserRule, applyPalette, applyTheme, currentPalette, assign, budgetSheet, createLine, currentTheme, drillSheet, forgetView, goalSheet, isDark, ld, lineHtml, lineBack, lineSheet, undoReviewAnswer, debugSheet, manageSheet, monthsIn, newLineSheet, sectionSheet, oneTimeSheet, overviewSheet, periodLabel, render, ruleMatches, ruleSheetHtml, savBalSheet, searchHits, searchResults, takePendingNew, txList } from './views.js';
 // ---------------- events ----------------
 // B40: no pinch zoom (iPhone and Mac Safari send gesture events; other browsers send ctrl + wheel).
 ['gesturestart', 'gesturechange'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
@@ -127,6 +127,7 @@ document.addEventListener('click', async (e) => {
   if (ds.delvendor) { const k = ds.delvendor; await change('Vendor answer removed', (s) => { delete s.vendorRules[k]; }); return; }
   if (ds.delentry) { await removeEntry(ds.delentry); return; }
   if (ds.deltx) { const k = ds.deltx; await change('Booking answer removed', (s) => { delete s.txRules[k]; }); return; }
+  if (ds.secline) { sectionSheet(ds.secline); return; }
   if (ds.renline) {
     const l = state.settings.profile.lines.find((x) => x.id === ds.renline);
     const name = await ask({ title: 'Rename line', input: l.label, ok: 'Rename' }); if (!name || !name.trim()) return;
@@ -260,12 +261,21 @@ document.addEventListener('change', async (e) => {
   if (t.form && t.form.dataset.dlgform !== undefined && t.name === 'amountMode') { syncMappingForm(t.form); return; }
   if (t.dataset.skipempty !== undefined) { const on = t.checked; await change(on ? 'Months with nothing in them are skipped' : 'All months are shown', (s) => { s.skipEmptyMonths = on; }); return; }
   if (t.dataset.act === 'palette') { applyPalette(t.value); render(); return; }
+  if (t.name === 'sec' && t.closest('form[data-act="secline"], form[data-act="newline"]')) { // the Group choice only matters for Variable
+    t.closest('form').querySelectorAll('label.grp').forEach((el) => { el.hidden = t.value !== 'variable'; });
+    return;
+  }
   if (t.dataset.txline !== undefined && t.value) {
     const allBox = document.querySelector(`[data-txall="${CSS.escape(t.dataset.txline)}"]`);
     const all_ = !!(allBox && allBox.checked);
-    if (t.value === '__new') { newLineSheet({ txId: t.dataset.txline, all: all_ }); return; }
+    if (t.value === '__new') { newLineSheet({ txId: t.dataset.txline, all: all_ }, t.dataset.moneyin ? 'income' : 'variable'); return; }
     await assign(t.dataset.txline, t.value, all_);
     const li = t.closest('li'); if (li) li.classList.add('saved');
+  }
+  if (t.dataset.txname !== undefined) { // I88: a name for this booking, shown instead of the shop name
+    const id = t.dataset.txname; const v = t.value.trim();
+    await change(v ? 'Name saved' : 'Name removed', (s) => { s.txNames ||= {}; if (v) s.txNames[id] = v; else delete s.txNames[id]; });
+    return;
   }
   if (t.dataset.note !== undefined) {
     const id = t.dataset.note; const v = t.value.trim();
@@ -310,6 +320,11 @@ document.addEventListener('submit', async (e) => {
     await change(`Trip "${trip.name}" added`, (s) => { s.trips.push(trip); });
   } else if (f.dataset.act === 'start') {
     const v = fd.get('start') || null; await change('Start month saved', (s) => { s.startMonth = v; });
+  } else if (f.dataset.act === 'secline') {
+    const fd = new FormData(f); const id = f.dataset.id, sec = fd.get('sec'), grp = sec === 'variable' ? (fd.get('group') || '') : '';
+    if (!USER_SECTIONS.includes(sec)) return;
+    closeSheet();
+    await change('Line moved to another section', (s) => { const l = s.profile.lines.find((x) => x.id === id); if (l) { l.sec = sec; l.group = grp; } });
   } else if (f.dataset.act === 'newline') {
     const sec = fd.get('sec'); let group = fd.get('group');
     if (group === '__newgroup') group = (fd.get('newgroup') || '').trim() || 'Other';
