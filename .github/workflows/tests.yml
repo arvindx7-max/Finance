@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # pinned: Playwright's browser install fails on newer images (B68)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,6 +28,16 @@ jobs:
         run: node tests/v21.mjs
       - name: v21 step 2 checks in Chromium (entries, cash wallet, other banks' CSV; mock data only)
         run: node tests/v21b.mjs
+      - name: v21 step 3 checks in Chromium (pairing, split-column CSV; mock data only)
+        run: node tests/v21c.mjs
+      - name: v21.2 checks in Chromium (same shop, trips, select several; mock data only)
+        run: node tests/v212.mjs
+      - name: v21.3 checks in Chromium (money-in hint, booking name, section move, icons; mock data only)
+        run: node tests/v213.mjs
+      - name: v22 checks in Chromium (Keep in your account tile; mock data only)
+        run: node tests/v22.mjs
+      - name: v22.1 checks in Chromium (icons, tile wrapping, groups and renaming; mock data only)
+        run: node tests/v221.mjs
       - name: Browser checks in WebKit, Safari's engine (same checks)
         run: node tests/e2e.mjs
         env:

@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Finances">
 <meta name="theme-color" content="#F3F4FA">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon-v213.png">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-v213-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v221.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-v221-32.png">
 <title>Finances</title>
 <script>
   // Apply the saved theme before first paint (no flash).
@@ -613,7 +613,12 @@ body:not(.locked) #main::after { content: ""; display: block; height: 72px; }
 .keep-cap { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
 .keep-ic { width: 44px; height: 44px; border-radius: 14px; background: var(--raised); display: grid; place-items: center; color: var(--indigo); flex: none; }
 .keep-list { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--line); }
-.keep-fig, .keep-list b, .keep-paid span:last-child { white-space: nowrap; }
+.keep-fig, .keep-list li > b, .keep-paid span:last-child { white-space: nowrap; }
+.keep-list li > b { flex: none; align-self: flex-start; } .keep-list li > span, .keep-paid span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.grp-h { display: inline-flex !important; align-items: center; gap: 6px; text-align: left; } .grp-h svg { opacity: .75; flex: none; }
+.grp-lines { margin: 18px 0 4px; font-size: 15px; }
+.grid tr.addg th, .grid tr.addg td { background: transparent; border-bottom: 0; } .grid tr.addg .linkname { color: var(--indigo); font-weight: 650; }
+.fgroup .frow input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(--indigo); }
 .keep-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .keep-list small { display: block; color: var(--muted); }
 .keep-paid { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 0; color: var(--muted); font-size: 14px; }

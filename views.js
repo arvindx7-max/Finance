@@ -14,7 +14,7 @@ import { sameShop, suggestLines, tripOffer } from './suggest.js';
 import { debugInfo } from './debug.js';
 import { cashCard, entryTag, isManual, walletCard } from './entries.js';
 // ---------------- insights tab ----------------
-export const APP_VERSION = 'v22';
+export const APP_VERSION = 'v22.1';
 export const pct = (x) => `${Math.round(x * 100)}%`;
 export function bar(ratio, tone) { const w = Math.min(100, Math.max(0, ratio * 100)); return `<span class="pbar ${tone}"><i style="width:${w.toFixed(1)}%"></i></span>`; }
 export function insightsView() {
@@ -451,6 +451,7 @@ export function spark(vals, w = 48, hgt = 16) {
   return `<svg class="spark" width="${w}" height="${hgt}" viewBox="0 0 ${w} ${hgt}" aria-hidden="true"><polyline points="${pts}"/></svg>`;
 }
 export const SEG = [['fixed', 'Fixed'], ['variable', 'Variable'], ['onetime', 'One-time'], ['income', 'Income'], ['search', 'Search']];
+const PENCIL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 export function monthsView() {
   const U = state.agg.inUse || {}; if (state.section === 'onetime' && !U.onetime) state.section = 'fixed';
   const seg = `<div class="seg" role="tablist">${SEG.filter(([k]) => k !== 'onetime' || U.onetime).map(([k, l]) => `<button role="tab" aria-selected="${state.section === k}" data-section="${k}">${l}</button>`).join('')}</div>`;
@@ -475,7 +476,7 @@ export function monthsView() {
     if (g && g !== group) {
       group = g; const inG = ls.filter((x) => groupOf(x) === g);
       const gm = (m) => inG.reduce((x, y) => x + signOf(y) * (a.cell[`${y.id}|${m}`]?.amt || 0), 0);
-      bar = `<tr class="sub"><th><span class="tl">${h(g)}${spark(groupTrend(g), 48, 14)}</span></th><td class="tot">${n2(ms.reduce((x, m) => x + gm(m), 0))}</td>${ms.map((m) => `<td>${n2(gm(m))}</td>`).join('')}</tr>`;
+      bar = `<tr class="sub"><th><span class="tl">${state.section === 'variable' ? `<button class="linkname grp-h" data-grp="${h(g)}" aria-label="Edit group ${h(g)}">${h(g)}${PENCIL}</button>` : h(g)}${spark(groupTrend(g), 48, 14)}</span></th><td class="tot">${n2(ms.reduce((x, m) => x + gm(m), 0))}</td>${ms.map((m) => `<td>${n2(gm(m))}</td>`).join('')}</tr>`;
     }
     let tot = 0;
     const vals = ms.map((m) => sign * (a.cell[`${l.id}|${m}`]?.amt || 0)).filter((v) => v > 0);
@@ -496,7 +497,7 @@ export function monthsView() {
   const widest = Math.max(0, ...((rows + foot).match(/-?\d[\d.]*,\d\d/g) || []).map((x) => x.length));
   const numW = Math.ceil(widest * 10.5 + 24);
   const sm = WIDE.matches ? sumMonth() : null; // I53: on the Mac the summary card follows the month you click
-  return `${topbar('Months', (SEG.find(([k]) => k === state.section) || [, ''])[1])}${seg}<div class="split">${WIDE.matches ? summaryColumn() : ''}${sm && ms.includes(sm) ? `<style>.grid.fixed tbody tr > :nth-child(${ms.indexOf(sm) + 3}), .grid.fixed tfoot tr > :nth-child(${ms.indexOf(sm) + 3}) { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--indigo) 8%, transparent); }</style>` : ''}<div class="tablewrap"><table class="grid fixed" style="--cols:${ms.length + 1};--numw:${numW}px"><colgroup><col class="c-line"><col class="c-num">${ms.map((m) => `<col class="c-num${m === sm ? ' selcol' : ''}">`).join('')}</colgroup><thead><tr><th>Line</th><th class="tot">Total</th>${ms.map((m) => `<th data-m="${m}"${sm ? ` data-summonth="${m}" title="Show ${h(monthLabel(m))} in the summary"` : ''}${m === sm ? ' class="selm"' : ''}>${monthLabel(m, true)}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="${ms.length + 2}" class="fine">Nothing in this section yet.</td></tr>`}</tbody><tfoot>${foot}</tfoot></table></div>
+  return `${topbar('Months', (SEG.find(([k]) => k === state.section) || [, ''])[1])}${seg}<div class="split">${WIDE.matches ? summaryColumn() : ''}${sm && ms.includes(sm) ? `<style>.grid.fixed tbody tr > :nth-child(${ms.indexOf(sm) + 3}), .grid.fixed tfoot tr > :nth-child(${ms.indexOf(sm) + 3}) { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--indigo) 8%, transparent); }</style>` : ''}<div class="tablewrap"><table class="grid fixed" style="--cols:${ms.length + 1};--numw:${numW}px"><colgroup><col class="c-line"><col class="c-num">${ms.map((m) => `<col class="c-num${m === sm ? ' selcol' : ''}">`).join('')}</colgroup><thead><tr><th>Line</th><th class="tot">Total</th>${ms.map((m) => `<th data-m="${m}"${sm ? ` data-summonth="${m}" title="Show ${h(monthLabel(m))} in the summary"` : ''}${m === sm ? ' class="selm"' : ''}>${monthLabel(m, true)}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="${ms.length + 2}" class="fine">Nothing in this section yet.</td></tr>`}${state.section === 'variable' && rows ? `<tr class="addg"><th><button class="linkname" data-act="newgroup">＋ New group</button></th>${'<td></td>'.repeat(ms.length + 1)}</tr>` : ''}</tbody><tfoot>${foot}</tfoot></table></div>
 </div>
   <p class="fine pad">Tap an amount to see its bookings and move any of them to another line; tap a line name to see it over time. Tinted amounts are well above that line's usual level. Small lines show the last six months.</p>`;
 }
@@ -576,7 +577,7 @@ export function lineHtml() {
   })()}
   <div class="ld-head"><h3>${sel ? `${h(monthLabel(sel))} · ${shown.length} booking${shown.length === 1 ? '' : 's'}` : `All months · ${shown.length} booking${shown.length === 1 ? '' : 's'}`}</h3>${sel ? '<button class="link" data-ldmonth="">Show all months</button>' : ''}</div>
   <ul class="ld-list">${Object.entries(byMonth).map(([m, ts]) => `${sel ? '' : `<li class="ld-month"><h4>${h(monthLabel(m))}</h4></li>`}${ts.map((t) => `<li${trip ? ' class="notick"' : ''}>${trip ? '' : `<input type="checkbox" data-ldtick="${h(t.id)}" aria-label="Select ${h(t.vendor)}, ${deDate(t.date)}"${ld.sel.has(t.id) ? ' checked' : ''}>`}<div><b>${h(t.vendor)}</b><span>${deDate(t.date)}</span></div><strong>${eur(sign * t.amount)}</strong></li>`).join('')}`).join('')}</ul>${listed.length < shown.length ? `<button class="btn ld-all" data-act="ldall">Show all ${shown.length} bookings</button>` : ''}` : '<p class="fine">No bookings on this line yet.</p>'}
-  ${trip ? '<p class="fine">Trip lines follow the trip dates in Settings, so their bookings are not moved from here.</p>' : ''}<div class="ld-actions">${trip ? '' : `<button class="btn primary" id="ld-move" data-act="ldmovego"${ld.sel.size ? '' : ' disabled'}>${ld.sel.size ? `Move ${ld.sel.size} booking${ld.sel.size === 1 ? '' : 's'}…` : 'Tick bookings to move them'}</button>`}${own ? `<button class="btn" data-renline="${h(meta.id)}">Rename</button>` : ''}<button class="btn" data-act="close">Close</button></div>`;
+  ${trip ? '<p class="fine">Trip lines follow the trip dates in Settings, so their bookings are not moved from here.</p>' : ''}<div class="ld-actions">${trip ? '' : `<button class="btn primary" id="ld-move" data-act="ldmovego"${ld.sel.size ? '' : ' disabled'}>${ld.sel.size ? `Move ${ld.sel.size} booking${ld.sel.size === 1 ? '' : 's'}…` : 'Tick bookings to move them'}</button>`}${meta.id.startsWith('trip:') ? '' : `<button class="btn" data-renline="${h(meta.id)}">Rename</button>`}<button class="btn" data-act="close">Close</button></div>`;
 }
 
 // ---------------- picking a line ----------------
@@ -655,18 +656,48 @@ export function sectionSheet(id) {
     <button class="btn primary">Move</button>
   </form>`);
 }
-export function newLineSheet(ctx, presetSec = 'variable', presetName = '') {
+export function newLineSheet(ctx, presetSec = 'variable', presetName = '', presetGroup = '') {
   pendingNew = ctx;
   const groups = [...new Set(lines().filter((l) => l.sec === 'variable').map((l) => l.group).filter(Boolean))];
   sheet(`<h2>New line</h2>
   <form class="stack" data-act="newline">
     <label>Name<input name="label" required value="${h(presetName)}" placeholder="e.g. Netflix, Laptop, Kita fees"></label>
     <label>Section<select name="sec">${USER_SECTIONS.map((s) => `<option value="${s}"${s === presetSec ? ' selected' : ''}>${h(SECTIONS[s])}</option>`).join('')}</select></label>
-    <label class="grp"${presetSec === 'variable' ? '' : ' hidden'}>Group<select name="group">${groups.map((g) => `<option>${h(g)}</option>`).join('')}<option value="__newgroup">New group…</option></select></label>
+    <label class="grp"${presetSec === 'variable' ? '' : ' hidden'}>Group<select name="group">${groups.map((g) => `<option${g === presetGroup ? ' selected' : ''}>${h(g)}</option>`).join('')}<option value="__newgroup">New group…</option></select></label>
     <label class="grp"${presetSec === 'variable' ? '' : ' hidden'}>New group name<input name="newgroup" placeholder="Only if you chose New group"></label>
     <button class="btn primary">Create${ctx ? ' and assign' : ''}</button>
     
   </form>`);
+}
+// v22.1 (I92): groups of Variable lines. A group exists while it has lines, so it disappears when its last line is moved out.
+export const grp = { name: '' };
+const varLines = () => lines().filter((l) => l.sec === 'variable');
+export const groupNames = () => [...new Set(varLines().map((l) => l.group).filter(Boolean))];
+export function groupSheet(name) { grp.name = name; sheet(groupHtml(), groupHtml); }
+export function groupHtml() {
+  const ls = varLines().filter((l) => (l.group || '') === grp.name);
+  if (!ls.length) return `<h2>${h(grp.name)}</h2><p class="fine">This group has no lines left, so it is gone. A group disappears by itself when its last line is moved out.</p><button class="btn" data-act="close">Done</button>`;
+  const rows = state.agg.rows; const n = (id) => rows.filter((t) => t.line === id).length;
+  const total = -rows.filter((t) => ls.some((l) => l.id === t.line)).reduce((s, t) => s + t.amount, 0);
+  return `<h2>${h(grp.name)}</h2><p class="fine">${ls.length} line${ls.length === 1 ? '' : 's'} · ${eur(total)} in total</p>
+  <form class="stack" data-act="grpren" data-oldgrp="${h(grp.name)}"><label>Group name<input name="g" value="${h(grp.name)}" required autocomplete="off"></label><button class="btn primary">Save name</button></form>
+  <h3 class="grp-lines">Lines in this group</h3>
+  <ul class="manage">${ls.map((l) => `<li><span><b>${h(l.label)}</b><small>${n(l.id)} booking${n(l.id) === 1 ? '' : 's'}</small></span><span class="row"><button class="link" data-renline="${h(l.id)}">Rename</button><button class="link" data-grpmove="${h(l.id)}">Move</button></span></li>`).join('')}</ul>
+  <div class="row"><button class="btn" data-act="newlinegrp">＋ New line in this group</button></div>
+  <p class="fine">Every line can be renamed, also starter lines and lines from your rules file. Only the name changes: bookings, rules and totals stay the same. To remove this group, move all its lines to other groups; it then disappears by itself.</p>`;
+}
+export function moveGroupSheet(id) {
+  const l = lineMeta(id); if (!l) return;
+  sheet(`<h2>Move to another group</h2><p class="fine">Line: ${h(l.label)}</p>
+  <form class="stack" data-act="grpmove" data-id="${h(id)}"><label>Group<select name="group">${groupNames().map((g) => `<option${g === l.group ? ' selected' : ''}>${h(g)}</option>`).join('')}<option value="__newgroup">New group…</option></select></label>
+  <label class="grp" hidden>New group name<input name="newgroup" placeholder="Group name" autocomplete="off"></label>
+  <p class="fine">Its bookings move with it. Totals spent and saved stay the same; only the group changes.</p><button class="btn primary">Move</button></form>`);
+}
+export function newGroupSheet() {
+  sheet(`<h2>New group</h2><form class="stack" data-act="grpnew"><label>Group name<input name="g" required placeholder="e.g. Kids, Hobbies" autocomplete="off"></label>
+  <p class="fine">Tick the lines that belong in it. You can add more lines later.</p>
+  <div class="fgroup">${varLines().map((l) => `<label class="frow"><span>${h(l.label)}<small>now in ${h(l.group || 'No group')}</small></span><input type="checkbox" name="ln" value="${h(l.id)}"></label>`).join('')}</div>
+  <button class="btn primary">Create group</button></form>`);
 }
 export function oneTimeSheet(txId) {
   const t = txById(txId); const ot = lines().filter((l) => l.sec === 'onetime');

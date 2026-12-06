@@ -146,6 +146,11 @@ export function applyProfile(profile) {
     if (idx < 0) out.forEach((l, i) => { if (l.sec === line.sec) idx = i; });
     out.splice(idx + 1, 0, line);
   }
+  // v22.1 (I92): a line moved into another group joins that group's block, so the group header shows once.
+  const vi = out.map((l, i) => (l.sec === 'variable' ? i : -1)).filter((i) => i >= 0);
+  const rank = new Map(); for (const i of vi) { const g = out[i].group || ''; if (!rank.has(g)) rank.set(g, rank.size); }
+  const ordered = vi.map((i, k) => [out[i], k]).sort((a, b) => rank.get(a[0].group || '') - rank.get(b[0].group || '') || a[1] - b[1]).map((x) => x[0]);
+  vi.forEach((i, k) => { out[i] = ordered[k]; });
   LINES = out;
   LINE_MAP = new Map(out.map((l) => [l.id, l]));
   const rules = (p.rules || []).filter((r) => r.line).map((r) => ({ r, c: compileRule(r) }));
@@ -175,6 +180,13 @@ export function migrateSettings(settings) {
   return { settings: s, changed };
 }
 
+// v22.1 (I92): your own name or group for any line, also starter lines. Kept in your private rules as an entry marked `mine`.
+export function setLineProps(s, id, props) {
+  const p = (s.profile ||= emptyProfile()); p.lines = p.lines || [];
+  let l = p.lines.find((x) => x.id === id);
+  if (!l) { l = { id, mine: true }; p.lines.push(l); }
+  Object.assign(l, props); return l;
+}
 export function lineLabel(id) {
   if (id && id.startsWith('trip:')) {
     const t = TRIPS.find((x) => x.name === id.slice(5));

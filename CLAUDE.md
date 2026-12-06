@@ -73,6 +73,7 @@ and never derive mock data from real data (no "slightly changed" real names, ven
 | Section-move test (v21.3) | own line id `c.test_trip`, label `Test Trip`, booking type `Gutschrift`; the typed booking name is `Test note` |
 | Pretend "today" dates (v22 tile tests) | `2026-05-01`, `2026-05-20`, `2026-06-01`, `2026-06-10`, `2026-06-28`, `2026-07-10`, `2026-09-10`; fixed lines `fx.rent`, `fx.mobile`, `fx.subscription`, `fx.internet` with the vendors above |
 | Extra v22 review tests | pretend "today" dates `2026-04-29`, `2026-05-30`, `2026-09-01`, `2026-12-01`, `2027-03-01`; booking dates `2026-01-31`, `2026-02-28`, `2026-03-31`, `2026-08-01`, `2027-03-01`; same lines and vendors as above |
+| v22.1 tests (groups, tile wrapping) | long line name `Test Line With A Very Long Name That Must Wrap Inside The Tile` (on line id `fx.rent`); group names `Test Group`, `Test Group Two`; renamed line `Test line`; pretend "today" `2026-05-01`; vendors and amounts as above |
 | Demo mode data | Built only from the vendors, amounts and dates above (1st and 15th, `2026-03` to `2026-09`); no new values |
 
 If a test needs something the ledger does not cover, add a clearly fake value to this table in the same pull request

@@ -115,7 +115,7 @@ export async function loadRules(j) {
   const old = s.profile || {};
   const sameRule = (a, b) => a.mine && b.mine && a.label === b.label && (a.sign || '') === (b.sign || '');
   const keepRules = (old.rules || []).filter((r) => r.mine && !profile.rules.some((x) => sameRule(x, r)));
-  const keepLines = (old.lines || []).filter((l) => l.id.startsWith('c.') && !profile.lines.some((x) => x.id === l.id));
+  const keepLines = (old.lines || []).filter((l) => (l.id.startsWith('c.') && !profile.lines.some((x) => x.id === l.id)) || (l.mine && !l.id.startsWith('c.'))); // own lines, and your own names and groups for other lines
   s.profile = { ...profile, rules: [...keepRules, ...profile.rules], lines: [...profile.lines, ...keepLines] };
   if (Array.isArray(j.trips)) s.trips = j.trips;
   if (j.startMonth) s.startMonth = j.startMonth;
@@ -155,7 +155,7 @@ export async function restoreBackup(p) {
   inc.vendorRules = { ...local.vendorRules, ...inc.vendorRules };
   inc.txRules = { ...local.txRules, ...inc.txRules };
   inc.flagDismissed = { ...local.flagDismissed, ...inc.flagDismissed };
-  const localOwn = (local.profile?.lines || []).filter((l) => l.id.startsWith('c.'));
+  const localOwn = (local.profile?.lines || []).filter((l) => l.id.startsWith('c.') || l.mine);
   if (localOwn.length) {
     inc.profile ||= emptyProfile();
     const have = new Set(inc.profile.lines.map((l) => l.id));

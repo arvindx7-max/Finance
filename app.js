@@ -1,5 +1,5 @@
 // Taps, forms and start-up. The rest of the app lives in the modules imported below.
-import { aggregate, reconcile, DEFAULT_SETTINGS, emptyProfile, lines, SECTIONS, USER_SECTIONS, lineLabel, lineMeta, monthLabel, deDate, monthOf } from './model.js';
+import { aggregate, reconcile, DEFAULT_SETTINGS, emptyProfile, lines, SECTIONS, USER_SECTIONS, lineLabel, lineMeta, monthLabel, deDate, monthOf, setLineProps } from './model.js';
 import { buildWorkbook } from './xlsx.js';
 import * as C from './cloud.js';
 import { $, closeSheet, eur, h, hideBusy, sheet, showBusy, toast } from './util.js';
@@ -12,7 +12,7 @@ import { applyMotion, setMotion } from './motion.js';
 import { exportBackup, exportExcel, exportRules, importFiles } from './io.js';
 import { syncMappingForm } from './banks.js';
 import { countRest, entrySheet, removeEntry, saveEntry, syncEntryForm } from './entries.js';
-import { APP_VERSION, addUserRule, applyPalette, applyTheme, currentPalette, assign, budgetSheet, createLine, currentTheme, drillSheet, forgetView, goalSheet, isDark, ld, lineHtml, lineBack, lineSheet, undoReviewAnswer, debugSheet, manageSheet, monthsIn, newLineSheet, sectionSheet, oneTimeSheet, overviewSheet, periodLabel, render, ruleMatches, ruleSheetHtml, savBalSheet, searchHits, searchResults, takePendingNew, txList } from './views.js';
+import { APP_VERSION, addUserRule, applyPalette, applyTheme, currentPalette, assign, budgetSheet, createLine, currentTheme, drillSheet, forgetView, goalSheet, isDark, ld, lineHtml, lineBack, lineSheet, undoReviewAnswer, debugSheet, manageSheet, monthsIn, newLineSheet, sectionSheet, grp, groupNames, groupSheet, moveGroupSheet, newGroupSheet, oneTimeSheet, overviewSheet, periodLabel, render, ruleMatches, ruleSheetHtml, savBalSheet, searchHits, searchResults, takePendingNew, txList } from './views.js';
 // ---------------- events ----------------
 // B40: no pinch zoom (iPhone and Mac Safari send gesture events; other browsers send ctrl + wheel).
 ['gesturestart', 'gesturechange'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
@@ -128,10 +128,12 @@ document.addEventListener('click', async (e) => {
   if (ds.delentry) { await removeEntry(ds.delentry); return; }
   if (ds.deltx) { const k = ds.deltx; await change('Booking answer removed', (s) => { delete s.txRules[k]; }); return; }
   if (ds.secline) { sectionSheet(ds.secline); return; }
-  if (ds.renline) {
-    const l = state.settings.profile.lines.find((x) => x.id === ds.renline);
-    const name = await ask({ title: 'Rename line', input: l.label, ok: 'Rename' }); if (!name || !name.trim()) return;
-    await change('Line renamed', (s) => { s.profile.lines.find((x) => x.id === l.id).label = name.trim(); }); return;
+  if (ds.grp) { groupSheet(ds.grp); return; }
+  if (ds.grpmove) { moveGroupSheet(ds.grpmove); return; }
+  if (ds.renline) { // any line can be renamed (I92); the name is kept in your private rules
+    const id = ds.renline; const m = lineMeta(id); if (!m) return;
+    const name = await ask({ title: 'Rename line', text: 'Only the name changes. Bookings, rules and totals stay the same.', input: m.label, ok: 'Rename' }); if (!name || !name.trim()) return;
+    await change('Line renamed', (s) => { setLineProps(s, id, { label: name.trim() }); }); return;
   }
   if (ds.delline) {
     const id = ds.delline; const n = state.agg.rows.filter((t) => t.line === id).length;
@@ -195,6 +197,8 @@ document.addEventListener('click', async (e) => {
   }
   else if (act === 'theme') { applyTheme(isDark() ? 'light' : 'dark'); render(); }
   else if (act === 'newline') newLineSheet(null);
+  else if (act === 'newgroup') newGroupSheet();
+  else if (act === 'newlinegrp') newLineSheet(null, 'variable', '', grp.name);
   else if (act === 'undo') { $('#toast').hidden = true; closeSheet(); await undo(); }
   else if (act === 'resetflags') { await change('One-time checks reset', (s) => { s.flagDismissed = {}; }); }
   else if (act === 'close') closeSheet();
@@ -265,6 +269,9 @@ document.addEventListener('change', async (e) => {
     t.closest('form').querySelectorAll('label.grp').forEach((el) => { el.hidden = t.value !== 'variable'; });
     return;
   }
+  if (t.name === 'group' && t.form && t.form.dataset.act === 'grpmove') { // the new-group name is only asked for when "New group…" is chosen
+    t.form.querySelectorAll('label.grp').forEach((el) => { el.hidden = t.value !== '__newgroup'; }); return;
+  }
   if (t.dataset.txline !== undefined && t.value) {
     const allBox = document.querySelector(`[data-txall="${CSS.escape(t.dataset.txline)}"]`);
     const all_ = !!(allBox && allBox.checked);
@@ -325,6 +332,24 @@ document.addEventListener('submit', async (e) => {
     if (!USER_SECTIONS.includes(sec)) return;
     closeSheet();
     await change('Line moved to another section', (s) => { const l = s.profile.lines.find((x) => x.id === id); if (l) { l.sec = sec; l.group = grp; } });
+  } else if (f.dataset.act === 'grpren') {
+    const old = f.dataset.oldgrp, nm = (fd.get('g') || '').trim(); if (!nm || nm === old) return;
+    if (groupNames().includes(nm)) { toast('A group with this name exists already.'); return; }
+    const ids = lines().filter((l) => l.sec === 'variable' && (l.group || '') === old).map((l) => l.id);
+    grp.name = nm;
+    await change('Group renamed', (s) => { for (const id of ids) setLineProps(s, id, { group: nm }); });
+  } else if (f.dataset.act === 'grpmove') {
+    let g = fd.get('group'); if (g === '__newgroup') g = (fd.get('newgroup') || '').trim();
+    if (!g) { toast('Name the new group.'); return; }
+    const id = f.dataset.id; closeSheet();
+    await change('Line moved to another group', (s) => { setLineProps(s, id, { group: g }); });
+  } else if (f.dataset.act === 'grpnew') {
+    const nm = (fd.get('g') || '').trim(), ids = fd.getAll('ln');
+    if (!nm) { toast('Name the group.'); return; }
+    if (groupNames().includes(nm)) { toast('A group with this name exists already.'); return; }
+    if (!ids.length) { toast('Tick at least one line to put in the group.'); return; }
+    closeSheet();
+    await change(`Group "${nm}" created`, (s) => { for (const id of ids) setLineProps(s, id, { group: nm }); });
   } else if (f.dataset.act === 'newline') {
     const sec = fd.get('sec'); let group = fd.get('group');
     if (group === '__newgroup') group = (fd.get('newgroup') || '').trim() || 'Other';
