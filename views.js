@@ -14,7 +14,7 @@ import { sameShop, suggestLines, tripOffer } from './suggest.js';
 import { debugInfo } from './debug.js';
 import { cashCard, entryTag, isManual, walletCard } from './entries.js';
 // ---------------- insights tab ----------------
-export const APP_VERSION = 'v21.2';
+export const APP_VERSION = 'v22';
 export const pct = (x) => `${Math.round(x * 100)}%`;
 export function bar(ratio, tone) { const w = Math.min(100, Math.max(0, ratio * 100)); return `<span class="pbar ${tone}"><i style="width:${w.toFixed(1)}%"></i></span>`; }
 export function insightsView() {
@@ -291,6 +291,18 @@ function ring(rate, neg) {
     <circle cx="66" cy="66" r="${r}" class="track"/><circle cx="66" cy="66" r="${r}" class="val" stroke-dasharray="${(f * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 66 66)"/>
     <text x="66" y="60" text-anchor="middle" class="rl">${neg ? 'Overspent' : 'Saved'}</text><text x="66" y="86" text-anchor="middle" class="rv">${pct}%</text></svg>`;
 }
+// I91: fixed payments still due from today to the end of the month
+function keepTile() {
+  const d = I.dueThisMonth(state.agg, state.today || new Date());
+  if (d.stale || (!d.items.length && !d.paidCount && !d.known)) return '';
+  const mon = new Date(+d.month.slice(0, 4), +d.month.slice(5, 7) - 1, d.lastDay).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const rows = d.items.map((x) => `<li><span><b>${h(x.label)}</b><small>${x.day ? `due around ${x.day} ${new Date(+d.month.slice(0, 4), +d.month.slice(5, 7) - 1, 1).toLocaleDateString('en-GB', { month: 'short' })}` : 'several payments'}</small></span><b>${eur(x.amount)}</b></li>`).join('');
+  return `<section class="card keep" aria-label="Keep in your account"><div class="keep-top"><div><p class="keep-lbl">Keep in your account</p><div class="keep-fig">${eur(d.total)}</div>
+    <p class="keep-cap">${d.items.length ? `for ${d.items.length} fixed payment${d.items.length === 1 ? '' : 's'} until ${mon}` : `Nothing more is due until ${mon}`}</p></div>
+    <span class="keep-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg></span></div>
+    ${rows ? `<ul class="keep-list">${rows}</ul>` : ''}${d.paidCount ? `<p class="keep-paid"><span>Already paid this month: ${d.paidCount} fixed payment${d.paidCount === 1 ? '' : 's'}</span><span>${eur(d.paidTotal)}</span></p>` : ''}
+    <p class="fine">Based on each fixed line's usual day and amount. It only counts payments the app has seen before.</p></section>`;
+}
 export function overviewView() {
   ensurePeriod();
   const p = state.period; const ms = monthsIn(p.key, p.mode); const s = sumMonths(ms); const U = state.agg.inUse || {};
@@ -337,6 +349,7 @@ export function overviewView() {
     ${rulesFileNotice()}
     ${pending ? `<button class="seal bad" data-tab="review">${pending} booking${pending > 1 ? 's' : ''} (${eur(pendingAmt)}) still need review</button>` : ''}
   </section>
+  ${keepTile()}
   <div class="chart-grid">
     ${hlHtml}
     <section class="card wide"><h2>Earned, spent and saved</h2>${chartFlows()}</section>
@@ -576,8 +589,14 @@ export function lineOptions(selected) {
   const opt = (l) => `<option value="${h(l.id)}"${l.id === selected ? ' selected' : ''}>${h(l.label)}</option>`;
   const mine = order.map((sec) => { const ls = L.filter((l) => l.sec === sec && used.has(l.id)); return ls.length ? `<optgroup label="${h(SECTIONS[sec])}">${ls.map(opt).join('')}</optgroup>` : ''; }).join('');
   const more = order.map((sec) => { const ls = L.filter((l) => l.sec === sec && !used.has(l.id)); return ls.length ? `<optgroup label="More lines · ${h(SECTIONS[sec])}">${ls.map(opt).join('')}</optgroup>` : ''; }).join('');
-  return mine + more
-    + '<optgroup label="Something else"><option value="__new">＋ New line…</option></optgroup>';
+  return '<optgroup label="Something else"><option value="__new">＋ New line…</option></optgroup>' + mine + more;
+}
+// B65: money coming in that sits on an expense line shows as a negative cost; offer an income line
+function moneyInHint(t) {
+  if (!(t.amount > 0) || !t.line) return '';
+  const m = lineMeta(t.line); if (!m || !['fixed', 'variable', 'onetime'].includes(m.sec)) return '';
+  const inc = lines().filter((l) => l.sec === 'income');
+  return `<div class="sugg moneyin"><span class="lbl">This is money in. On “${h(lineLabel(t.line))}” it reduces your costs (shown as minus). If it is a refund, keep it. If it is income, move it:</span><label class="frow"><span>Move to an income line</span><select data-txline="${h(t.id)}"><option value="" selected>Choose…</option>${inc.map((l) => `<option value="${h(l.id)}">${h(l.label)}</option>`).join('')}<option value="__new">＋ New line…</option></select></label></div>`;
 }
 export function txList(txs, allDefault = false, review = false) {
   return `<ul class="txs">${[...txs].sort((x, y) => y.date.localeCompare(x.date)).map((t) => {
@@ -593,9 +612,11 @@ export function txList(txs, allDefault = false, review = false) {
     <div class="fgroup">
       <label class="frow"><span>Line</span><select data-txline="${h(t.id)}">${t.line ? '' : `<option value="" selected>${sug.length ? 'Other line…' : 'Choose a line…'}</option>`}${lineOptions(t.line)}</select></label>
       <label class="frow sw"><span>Apply to every booking<small>Use this line for every booking from ${h(t.vendor)}</small></span><input type="checkbox" class="switch" data-txall="${h(t.id)}"${allDefault ? ' checked' : ''}></label>
+      ${review ? '' : `<label class="frow"><span>Name<small>Shown instead of the shop name</small></span><input type="text" data-txname="${h(t.id)}" value="${h((state.settings.txNames || {})[t.id] || '')}" placeholder="${h(t.vendor)}" maxlength="80"></label>`}
       <label class="frow"><span>Note</span><input type="text" data-note="${h(t.id)}" value="${h((state.settings.notes || {})[t.id] || '')}" placeholder="e.g. birthday gift" maxlength="200"></label>
       ${isManual(t) ? `<button class="link" data-delentry="${h(t.id)}">Remove this entry</button>` : ''}
     </div>
+    ${moneyInHint(t)}
     ${t.amount < 0 ? `<button class="link small" data-onetime="${h(t.id)}">Make this a one-time item…</button>` : ''}
     <details><summary>Booking text</summary><p>${h(t.text)}</p></details></li>`; }).join('')}</ul>`;
 }
@@ -623,6 +644,17 @@ function answeredRows() {
 // New line (any section). ctx = { txId, all } when created while categorising a booking.
 export let pendingNew = null;
 export function takePendingNew() { const c = pendingNew; pendingNew = null; return c; }
+export function sectionSheet(id) {
+  const l = state.settings.profile.lines.find((x) => x.id === id); if (!l) return;
+  const groups = [...new Set(lines().filter((x) => x.sec === 'variable').map((x) => x.group).filter(Boolean))];
+  sheet(`<h2>Move “${h(l.label)}” to another section</h2>
+  <form class="stack" data-act="secline" data-id="${h(id)}">
+    <label>Section<select name="sec">${USER_SECTIONS.map((s) => `<option value="${s}"${s === l.sec ? ' selected' : ''}>${h(SECTIONS[s])}</option>`).join('')}</select></label>
+    <label class="grp">Group (Variable only)<select name="group"><option value="">No group</option>${groups.map((g) => `<option${g === l.group ? ' selected' : ''}>${h(g)}</option>`).join('')}</select></label>
+    <p class="fine">All bookings on this line move with it. Totals spent and saved stay the same; only the section changes.</p>
+    <button class="btn primary">Move</button>
+  </form>`);
+}
 export function newLineSheet(ctx, presetSec = 'variable', presetName = '') {
   pendingNew = ctx;
   const groups = [...new Set(lines().filter((l) => l.sec === 'variable').map((l) => l.group).filter(Boolean))];
@@ -819,7 +851,7 @@ export function manageHtml() {
   <h3>Single-booking answers (${b.length})</h3>
   ${b.length ? `<ul class="manage">${b.map(([id, line]) => { const t = txById(id); return `<li><span><b>${h(t ? t.vendor : id)}</b><small>${t ? `${deDate(t.date)} · ${eur(t.amount)} ` : ''}→ ${h(lineLabel(line))}</small></span><button class="link" data-deltx="${h(id)}">Remove</button></li>`; }).join('')}</ul>` : '<p class="fine">None yet.</p>'}
   <h3>Lines you created (${own.length})</h3>
-  ${own.length ? `<ul class="manage">${own.map((l) => `<li><span><b>${h(l.label)}</b><small>${h(SECTIONS[l.sec])}${l.group ? ` · ${h(l.group)}` : ''} · ${usage(l.id)} booking${usage(l.id) === 1 ? '' : 's'}</small></span><span class="row"><button class="link" data-renline="${h(l.id)}">Rename</button><button class="link danger" data-delline="${h(l.id)}">Remove</button></span></li>`).join('')}</ul>` : '<p class="fine">None yet.</p>'}
+  ${own.length ? `<ul class="manage">${own.map((l) => `<li><span><b>${h(l.label)}</b><small>${h(SECTIONS[l.sec])}${l.group ? ` · ${h(l.group)}` : ''} · ${usage(l.id)} booking${usage(l.id) === 1 ? '' : 's'}</small></span><span class="row"><button class="link" data-renline="${h(l.id)}">Rename</button><button class="link" data-secline="${h(l.id)}">Section</button><button class="link danger" data-delline="${h(l.id)}">Remove</button></span></li>`).join('')}</ul>` : '<p class="fine">None yet.</p>'}
   ${nDis ? `<h3>Confirmed as regular spend (${nDis})</h3><button class="link" data-act="resetflags">Show these as possible one-time items again</button>` : ''}
   <p class="fine">Removing an answer sends its bookings back to the rules (or to Review if no rule matches). Every change can be undone.</p>
   <button class="btn" data-act="close">Done</button>`;

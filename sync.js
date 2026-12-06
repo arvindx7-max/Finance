@@ -6,7 +6,7 @@ import * as L from './lock.js';
 import { adopt, change, fresh, recompute, saveSettings, state } from './state.js';
 import { render } from './views.js';
 // ---------------- change timestamps (so two devices can merge) ----------------
-export const MAPS = [['vendorRules', 'v'], ['txRules', 't'], ['flagDismissed', 'f'], ['notes', 'n'], ['manualGone', 'g'], ['manualKept', 'k'], ['csvMaps', 'c']];
+export const MAPS = [['vendorRules', 'v'], ['txRules', 't'], ['flagDismissed', 'f'], ['notes', 'n'], ['txNames', 'a'], ['manualGone', 'g'], ['manualKept', 'k'], ['csvMaps', 'c']];
 export const WHOLE = ['profile', 'trips', 'startMonth', 'budgets', 'goal', 'savingsStart', 'cash'];
 export const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 // Removed answers are kept as null so the removal itself can sync.

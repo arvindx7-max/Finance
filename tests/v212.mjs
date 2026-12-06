@@ -113,8 +113,8 @@ for (const [dn, vp] of [['iPhone', PHONE], ['Mac', MAC]]) for (const scheme of [
   await p.evaluate(() => { document.querySelector('[data-tab=data]').click(); }); await p.waitForTimeout(300);
   await p.click('[data-act=debuginfo]'); await p.waitForSelector('#dbg-text');
   const txt = await p.inputValue('#dbg-text');
-  ok(`${N}: I60 the debug text has counts and numbered shops`, /Finances v21\.2/.test(txt) && /Shop 1 ·/.test(txt) && /Months: \d+/.test(txt), txt.slice(0, 200));
-  ok(`${N}: I60 no shop name, date or exact amount is in the text`, !/Test Supermarket|Shop A|Shop B|TEST EMPLOYER|Test Cafe|2026|\d,\d\d/.test(txt.replace(/Finances v21\.2/, '')), txt.slice(0, 400));
+  ok(`${N}: I60 the debug text has counts and numbered shops`, /Finances v22/.test(txt) && /Shop 1 ·/.test(txt) && /Months: \d+/.test(txt), txt.slice(0, 200));
+  ok(`${N}: I60 no shop name, date or exact amount is in the text`, !/Test Supermarket|Shop A|Shop B|TEST EMPLOYER|Test Cafe|2026|\d,\d\d/.test(txt.replace(/Finances v22/, '')), txt.slice(0, 400));
   await p.click('#sheet [data-act=close]'); await p.waitForTimeout(300);
   await p.evaluate(() => { document.querySelector('[data-tab=insights]').click(); }); await p.waitForTimeout(400);
   const link = await p.$('.rec .linkname, .upc .linkname');

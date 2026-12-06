@@ -160,6 +160,39 @@ export function upcoming(agg) {
   return { month: target, items, total: r2(sum(items.map((i) => i.amount))) };
 }
 
+// ---------- I91 fixed payments still due this month, counted from today ----------
+// Uses each fixed line's own rhythm (the usual gap in months between its bookings) and its last booking's day and amount.
+// A line is "due" when its next expected month is the current month, it has not been booked yet this month, and its usual day is today or later.
+export function dueThisMonth(agg, today = new Date()) {
+  const cur = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+  const day = today.getDate(); const dim = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const lastData = agg.months[agg.months.length - 1] || '0000-00';
+  const stale = lastData < addMonths(cur, -1); // newest statement is older than last month: too old to say what is still due
+  const byLine = {};
+  for (const t of agg.rows) if (t.amount < 0 && sec(t) === 'fixed') (byLine[t.line] ||= []).push(t);
+  const items = [], paid = []; let known = 0;
+  for (const [line, ts] of Object.entries(byLine)) {
+    ts.sort((a, b) => a.date.localeCompare(b.date));
+    const months = [...new Set(ts.map((t) => monthOf(t.date)))];
+    const lastM = months[months.length - 1];
+    if (lastM > cur) continue; // booked in a future month (data after today): ignore
+    if (lastM === cur) { const cm = ts.filter((t) => monthOf(t.date) === cur); paid.push({ label: lineLabel(line), line, amount: r2(sum(cm.map((t) => -t.amount))) }); if (months.length >= 2) known++; continue; }
+    if (months.length < 2) continue; // a rhythm needs at least two months
+    known++;
+    const gap = Math.max(1, median(months.slice(1).map((m, i) => monthDiff(months[i], m))));
+    const lastTx = ts.filter((t) => monthOf(t.date) === lastM);
+    const multi = lastTx.length > 1;
+    const amount = multi ? r2(sum(lastTx.map((t) => -t.amount))) : -lastTx[0].amount;
+    if (monthDiff(lastM, cur) % gap !== 0 || monthDiff(lastM, cur) > gap * 3) continue; // not due this month, or the line has gone quiet
+    const usual = +lastTx[lastTx.length - 1].date.slice(8, 10);
+    const d = Math.min(usual, dim);
+    if (!multi && d < day) continue; // its usual day has passed and it is not booked yet: do not count it (the statement may simply be missing)
+    items.push({ label: lineLabel(line), line, amount: r2(amount), day: multi ? null : d, multi });
+  }
+  items.sort((a, b) => (a.day ?? 99) - (b.day ?? 99));
+  return { month: cur, items, total: r2(sum(items.map((i) => i.amount))), paidCount: paid.length, paidTotal: r2(sum(paid.map((p) => p.amount))), known, stale, lastDay: dim };
+}
+
 // ---------- I7 spending patterns ----------
 const WD = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export function patterns(agg, months) {

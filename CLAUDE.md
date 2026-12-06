@@ -70,6 +70,8 @@ and never derive mock data from real data (no "slightly changed" real names, ven
 | Statement files for other months | `statement_test_2026-MM.csv` for any month in the tracking range |
 | Trip name | `Test Trip` |
 | Same-shop and trip tests (v21.2) | vendors `Alpha Corner`, `Alpha Kiosk`; places `Test Town`, `Test City`; country code `ES`; trip test dates `02.03.2026`, `03.03.2026`, `04.03.2026`; tests of money received from abroad use `Example Remit Ltd` |
+| Section-move test (v21.3) | own line id `c.test_trip`, label `Test Trip`, booking type `Gutschrift`; the typed booking name is `Test note` |
+| Pretend "today" dates (v22 tile tests) | `2026-05-01`, `2026-05-20`, `2026-06-01`, `2026-06-10`, `2026-06-28`, `2026-07-10`, `2026-09-10`; fixed lines `fx.rent`, `fx.mobile`, `fx.subscription`, `fx.internet` with the vendors above |
 | Demo mode data | Built only from the vendors, amounts and dates above (1st and 15th, `2026-03` to `2026-09`); no new values |
 
 If a test needs something the ledger does not cover, add a clearly fake value to this table in the same pull request

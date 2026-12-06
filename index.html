@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Finances">
 <meta name="theme-color" content="#F3F4FA">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon-v21.png">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-v21-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v213.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-v213-32.png">
 <title>Finances</title>
 <script>
   // Apply the saved theme before first paint (no flash).
@@ -606,6 +606,16 @@ body.locked .fab, body:has(#sheet:not([hidden])) .fab, body:has(#dialog:not([hid
 @media (min-width: 960px) { .fab { bottom: 24px; right: 28px; } }
 body:not(.locked) #main::after { content: ""; display: block; height: 72px; }
 .walletcard .kv { list-style: none; padding: 0; margin: 8px 0 12px; } .walletcard .kv li { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); }
+
+.keep-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.keep-lbl { margin: 0; font-size: 13px; font-weight: 650; color: var(--muted); }
+.keep-fig { font-size: 30px; font-weight: 750; letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.keep-cap { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.keep-ic { width: 44px; height: 44px; border-radius: 14px; background: var(--raised); display: grid; place-items: center; color: var(--indigo); flex: none; }
+.keep-list { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.keep-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.keep-list small { display: block; color: var(--muted); }
+.keep-paid { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 0; color: var(--muted); font-size: 14px; }
 </style>
 </head>
 <body>
