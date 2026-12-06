@@ -416,7 +416,7 @@ function clearOverviewHtml({ p, s, ms, U, hlHtml, abroadHtml, wentHtml, sealsHtm
 }
 function usualChart(m) { // six bars (this and the 5 months before) with a line for each month's usual
   const W = 300, H = 76, bw = 28, vals = m.totalShown, us = m.totalUsualShown; const max = Math.max(1, ...vals, ...us.map((x) => x || 0));
-  const x = (i) => 12 + i * ((W - 24) / Math.max(1, vals.length - 1)) - bw / 2 + (vals.length === 1 ? 0 : 0); const y = (v) => H - 16 - (v / max) * (H - 28);
+  const pad = 4; const x = (i) => (vals.length === 1 ? (W - bw) / 2 : pad + i * ((W - 2 * pad - bw) / (vals.length - 1))); const y = (v) => H - 16 - (v / max) * (H - 28);
   const bars = vals.map((v, i) => `<rect x="${x(i).toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw}" height="${(H - 16 - y(v)).toFixed(1)}" rx="5" class="${i === vals.length - 1 ? 'on' : ''}"/>`).join('');
   const pts = us.map((u, i) => (u == null ? null : `${(x(i) + bw / 2).toFixed(1)},${y(u).toFixed(1)}`)).filter(Boolean).join(' ');
   const lbl = m.shown.map((mo, i) => `<text x="${(x(i) + bw / 2).toFixed(1)}" y="${H - 2}" text-anchor="middle">${h(monthLabel(mo, true))}</text>`).join('');

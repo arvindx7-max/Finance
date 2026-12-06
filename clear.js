@@ -6,6 +6,7 @@ export const USUAL_MONTHS = 6;
 
 // series: one number per month, oldest first; i: index of the month shown. Needs at least 2 earlier months.
 export function usualOf(series, i) {
+  if (!(i > 0)) return null; // month not in the list (-1) or the first month: no earlier months
   const prev = series.slice(Math.max(0, i - USUAL_MONTHS), i);
   return prev.length >= 2 ? prev.reduce((x, y) => x + y, 0) / prev.length : null;
 }

@@ -27,7 +27,7 @@ const NEW = ['ocean', 'fresh', 'midnight'];
 // ---------- step 3 unit: "usual", words, Where the money went, Variable groups (invented numbers from the ledger)
 {
   ok('I94 usual: average of the months before (3 earlier months)', usualOf([10, 20, 30, 40], 3) === 20);
-  ok('I94 usual: needs 2 earlier months', usualOf([10, 20, 30], 1) === null && usualOf([10, 20, 30], 2) === 15);
+  ok('I94 usual: needs 2 earlier months', usualOf([10, 20, 30], 1) === null && usualOf([10, 20, 30], 2) === 15 && usualOf([10, 20, 30], -1) === null && usualOf([10, 20, 30], 0) === null);
   ok('I94 usual: only the 6 months before count', usualOf([100, 10, 10, 10, 10, 10, 10, 50], 7) === 10);
   ok('I94 words: about usual inside 5%', vsUsual(104, 100).tone === 'same' && vsUsual(96, 100).text === 'about usual');
   ok('I94 words: above usual outside 5%', vsUsual(106, 100).tone === 'up' && /above usual/.test(vsUsual(106, 100).text));
@@ -159,6 +159,8 @@ for (const [dn, vp] of [['phone', PHONE], ['mac', MAC]]) for (const scheme of ['
     const o = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, kpis: [...document.querySelectorAll('.kpi b')].map((e) => e.scrollWidth <= e.clientWidth + 1), kpiTxt: [...document.querySelectorAll('.kpi b')].map((e) => e.textContent), rows: document.querySelectorAll('.wm').length, ticks: document.querySelectorAll('.wm-bar u').length, latest: document.querySelectorAll('.latest li').length, rv: document.querySelectorAll('.latest .rv').length, hasWent: !!document.querySelector('.clear-went'), hero: !!document.querySelector('.clear-hero .hero-top'), more: !!document.querySelector('.clear-detail .went') }));
     ok(`${N}: I94 ${k} Overview shows Saved, Earned, Spent, Still due, Where the money went and Latest bookings`, o.hero && o.kpis.length === 3 && o.hasWent && o.rows >= 3 && o.latest >= 3 && o.more, JSON.stringify(o));
     ok(`${N}: I94 ${k} no figure is cut off and nothing scrolls sideways`, o.sw <= o.iw + 1 && o.kpis.every(Boolean), JSON.stringify(o));
+    const wide = await p.evaluate(() => { const b = [...document.querySelectorAll('.kpi b')]; b.forEach((e) => { e.textContent = '-123.456,78 €'; }); return { fits: b.every((e) => e.scrollWidth <= e.parentElement.clientWidth + 1), n: b.length }; });
+    ok(`${N}: I94 ${k} a six-figure total still fits its tile`, wide.n === 3 && wide.fits, JSON.stringify(wide));
     ok(`${N}: I94 ${k} usual ticks show and the booking that needs review is marked`, o.ticks >= 3 && o.rv === 1, JSON.stringify(o));
     const [ink, muted, paper] = await Promise.all([rgb(p, '--ink'), rgb(p, '--muted'), rgb(p, '--surface')]);
     ok(`${N}: I94 ${k} text on cards is readable`, ratio(ink, paper) >= 7 && ratio(muted, paper) >= 4.5, `${ratio(ink, paper).toFixed(1)} ${ratio(muted, paper).toFixed(1)}`);
@@ -210,8 +212,8 @@ for (const [dn, vp] of [['phone', PHONE], ['mac', MAC]]) for (const scheme of ['
   await p.click('[data-act=seedemo]'); await p.waitForTimeout(800);
   const s = await p.$('#main .start [data-act=opendemo]'); if (s) { await s.click(); await p.waitForSelector('#main .topbar'); await p.waitForTimeout(400); }
   const ls0 = await p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
-  const look = await p.evaluate(async () => { const v = await import('./views.js'); v.applyLayout('frosted'); v.applyPalette('fresh'); return { pal: v.currentPalette(), lay: v.currentLayout(), attr: document.documentElement.dataset.palette }; });
-  ok('demo: I93 a theme chosen in the demo shows', look.pal === 'fresh' && look.attr === 'fresh' && look.lay === 'frosted' && look.attr === 'fresh', JSON.stringify(look));
+  const look = await p.evaluate(async () => { const v = await import('./views.js'); v.applyLayout('frosted'); v.applyPalette('fresh'); return { pal: v.currentPalette(), lay: v.currentLayout(), attr: document.documentElement.dataset.palette, layAttr: document.documentElement.dataset.layout }; });
+  ok('demo: I93 a theme chosen in the demo shows', look.pal === 'fresh' && look.attr === 'fresh' && look.lay === 'frosted' && look.layAttr === 'frosted', JSON.stringify(look));
   ok('demo: I93/I94 the demo look is not written to storage', ls0 === await p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort())));
   ok('demo: no errors', p.errs.length === 0, p.errs.join('; ')); await p.context().close();
 }
