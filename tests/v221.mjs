@@ -22,7 +22,7 @@ for (const s of ['v21', 'v213']) for (const [o, n] of [[`apple-touch-icon-${s}.p
 {
   const sw = rd('sw.js').toString();
   ok('B66: the page, manifest and icons are fetched from the network first', /navigate/.test(sw) && /destination === 'image'/.test(sw) && /webmanifest/.test(sw));
-  ok('B66: the service worker version is bumped', /VERSION\s*=\s*'fin-v22\.1'/.test(sw));
+  ok('B66: the service worker version is bumped', /VERSION\s*=\s*'fin-v(22\.1|23)'/.test(sw));
 }
 // ---------- B68: workflow pinned and complete
 {
