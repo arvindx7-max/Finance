@@ -165,7 +165,8 @@ for (const [dn, vp] of [['phone', PHONE], ['mac', MAC]]) for (const scheme of ['
     const [ink, muted, paper] = await Promise.all([rgb(p, '--ink'), rgb(p, '--muted'), rgb(p, '--surface')]);
     ok(`${N}: I94 ${k} text on cards is readable`, ratio(ink, paper) >= 7 && ratio(muted, paper) >= 4.5, `${ratio(ink, paper).toFixed(1)} ${ratio(muted, paper).toFixed(1)}`);
     await p.click('.tabbar [data-tab=months]'); await p.waitForTimeout(300); await p.click('[data-section=variable]'); await p.waitForTimeout(450);
-    const mode = await p.evaluate(() => ({ groups: document.querySelectorAll('.cg').length, table: !!document.querySelector('.clear-tbl'), sw: document.documentElement.scrollWidth, iw: innerWidth }));
+    const measure = () => p.evaluate(() => ({ groups: document.querySelectorAll('.cg').length, table: !!document.querySelector('.clear-tbl'), sw: document.documentElement.scrollWidth, iw: innerWidth }));
+    let mode = await measure(); if (mode.sw > mode.iw + 1) { await p.waitForTimeout(800); mode = await measure(); } // WebKit can report a stale page width right after a screen change
     ok(`${N}: I94 ${k} Variable opens as ${vp === PHONE ? 'Groups' : 'Table'} and does not scroll sideways`, vp === PHONE ? mode.groups >= 3 && !mode.table && mode.sw <= mode.iw + 1 : mode.table && mode.groups === 0 && mode.sw <= mode.iw + 1, JSON.stringify(mode));
   }
   await goSettings(p, vp); await p.selectOption('#palette', 'ocean');
