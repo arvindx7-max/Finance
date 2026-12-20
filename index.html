@@ -693,10 +693,17 @@ html[data-layout="clear"] .card { border-radius: 16px; box-shadow: none; }
 .uchart { width: 100%; height: auto; display: block; margin-top: 8px; } .uchart rect { fill: color-mix(in srgb, var(--tab-on) 28%, var(--raised)); } .uchart rect.on { fill: var(--tab-on); }
 .uchart polyline { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 4 3; } .uchart text { font-size: 9px; fill: var(--muted); }
 .cg-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .cg-h b { font-size: 20px; font-weight: 800; }
-.cg-h .grp-h { font-weight: 750; font-size: 16px; } .cg-vs { margin: 2px 0 6px; display: flex; gap: 10px; align-items: baseline; }
-.cl-list li { padding: 10px 0; border-top: 1px solid var(--line); } .cl-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
-.cg-h .linkname, .cl-top .linkname { border: 0; background: none; padding: 0; margin: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; } .cl-top .linkname { font-size: 16px; font-weight: 600; }
-.cl-amt { border: 0; background: none; font-size: 17px; font-weight: 750; padding: 0; color: var(--ink); }
+.cg-h .grp-h { font-weight: 750; font-size: 16px; } .cg-vs { margin: 6px 0 0; display: flex; gap: 10px; align-items: center; }
+.cg { padding: 0; overflow: hidden; } .cg-top { padding: 12px 14px; border-left: 4px solid var(--tab-on); }
+.cl-list li { padding: 9px 14px 9px 30px; border-top: 1px solid var(--line); }
+.cl-row { display: flex; align-items: center; gap: 10px; } .cl-row .spark { flex: none; }
+.cl-st { flex: none; min-width: 72px; text-align: right; font-size: 12.5px; }
+
+.vs-pill { padding: 2px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 650; white-space: nowrap; background: var(--raised); color: var(--muted); }
+.vs-pill.up { background: color-mix(in srgb, var(--coral) 15%, transparent); color: var(--coral); } .vs-pill.down { background: color-mix(in srgb, var(--saved) 15%, transparent); color: var(--saved); }
+.cg-h .linkname, .cl-row .linkname, .cl-one .linkname { border: 0; background: none; padding: 0; margin: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.cl-row .linkname { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 500; overflow-wrap: anywhere; } .cl-one .linkname { display: flex; width: 100%; justify-content: flex-start; gap: 6px; font-size: 13.5px; color: var(--muted); } .cl-one small { color: var(--muted); } .cl-one .linkname span { margin-left: auto; }
+.cl-amt { border: 0; background: none; font-size: 14.5px; font-weight: 650; padding: 0; color: var(--ink); }
 .cl-mid { display: flex; align-items: center; gap: 10px; margin-top: 4px; flex-wrap: wrap; } .cl-mid .spark polyline { stroke: var(--tab-on); fill: none; stroke-width: 1.6; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; } .chips span { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--raised); color: var(--muted); border: 1px solid var(--line); }
 .clear-tbl td, .clear-tbl th { white-space: nowrap; } .clear-tbl td button { font: inherit; border: 0; background: none; padding: 0; color: var(--ink); }

@@ -11,6 +11,13 @@ export function usualOf(series, i) {
   return prev.length >= 2 ? prev.reduce((x, y) => x + y, 0) / prev.length : null;
 }
 
+// The same change, short, for a line inside a group: "+€12,50", "−€3,60", "about usual".
+export function shortVs(vs) {
+  if (vs.tone === 'up') return { tone: 'up', text: `+${eur(vs.diff)}` };
+  if (vs.tone === 'down') return { tone: 'down', text: `\u2212${eur(-vs.diff)}` };
+  return { tone: vs.tone, text: vs.tone === 'none' ? 'no usual yet' : 'about usual' };
+}
+
 // The change against usual, in words. "About usual" inside 5% of usual (or one euro).
 export function vsUsual(v, u) {
   if (u == null) return { tone: 'none', text: 'no usual yet', diff: 0 };

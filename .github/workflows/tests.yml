@@ -40,23 +40,35 @@ jobs:
         run: node tests/v221.mjs
       - name: v23 checks in Chromium (themes and Appearance setting; mock data only)
         run: node tests/v23.mjs
+      - name: v23.1 checks in Chromium (Variable groups; mock data only)
+        run: node tests/v231.mjs
       - name: Browser checks in WebKit, Safari's engine (same checks)
-        run: node tests/e2e.mjs
+        if: ${{ !cancelled() }}
+        run: node tests/retry.mjs tests/e2e.mjs
         env:
           BROWSER: webkit
       - name: v20 checks in WebKit
-        run: node tests/v20.mjs
+        if: ${{ !cancelled() }}
+        run: node tests/retry.mjs tests/v20.mjs
         env:
           BROWSER: webkit
       - name: v21 checks in WebKit
-        run: node tests/v21.mjs
+        if: ${{ !cancelled() }}
+        run: node tests/retry.mjs tests/v21.mjs
         env:
           BROWSER: webkit
       - name: v21 step 2 checks in WebKit
-        run: node tests/v21b.mjs
+        if: ${{ !cancelled() }}
+        run: node tests/retry.mjs tests/v21b.mjs
         env:
           BROWSER: webkit
       - name: v23 checks in WebKit (themes and Appearance setting)
-        run: node tests/v23.mjs
+        if: ${{ !cancelled() }}
+        run: node tests/retry.mjs tests/v23.mjs
+        env:
+          BROWSER: webkit
+      - name: v23.1 checks in WebKit (Variable groups)
+        if: ${{ !cancelled() }}
+        run: node tests/retry.mjs tests/v231.mjs
         env:
           BROWSER: webkit

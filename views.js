@@ -12,10 +12,10 @@ import { MOTIONS, SPEEDS, afterRender, beforeRender, motion, reducedMotion, rese
 import { pdfStatements } from './io.js';
 import { sameShop, suggestLines, tripOffer } from './suggest.js';
 import { debugInfo } from './debug.js';
-import { latestBookings, usualOf, variableModel, vsUsual, whereRows } from './clear.js';
+import { latestBookings, shortVs, usualOf, variableModel, vsUsual, whereRows } from './clear.js';
 import { cashCard, entryTag, isManual, walletCard } from './entries.js';
 // ---------------- insights tab ----------------
-export const APP_VERSION = 'v23';
+export const APP_VERSION = 'v23.1';
 export const pct = (x) => `${Math.round(x * 100)}%`;
 export function bar(ratio, tone) { const w = Math.min(100, Math.max(0, ratio * 100)); return `<span class="pbar ${tone}"><i style="width:${w.toFixed(1)}%"></i></span>`; }
 export function insightsView() {
@@ -428,10 +428,13 @@ function clearVariableView(seg) {
   const nav = `<div class="mnav"><button class="icon-btn" data-summonth="${m.prev || ''}" aria-label="Previous month"${m.prev ? '' : ' disabled'}>‹</button><b>${h(periodLabel(sel, 'month'))}</b><button class="icon-btn" data-summonth="${m.next || ''}" aria-label="Next month"${m.next ? '' : ' disabled'}>›</button>
     <span class="seg mvt" role="tablist" aria-label="View"><button role="tab" aria-selected="${mode === 'groups'}" data-mvmode="groups">Groups</button><button role="tab" aria-selected="${mode === 'table'}" data-mvmode="table">Table</button></span></div>`;
   const top = `<section class="card cv-top"><p class="cv-lbl">Variable spending</p><div class="cv-fig"><b class="num">${eur(m.total)}</b>${delta(m.totalVs)}</div>${m.totalUsual != null ? `<p class="fine">Your usual month: ${eur(m.totalUsual)} (average of the 6 months before).</p>` : '<p class="fine">Your usual month shows once there are 2 earlier months.</p>'}${usualChart(m)}</section>`;
-  const lineRow = (l) => `<li><div class="cl-top"><button class="linkname" data-line="${h(l.id)}">${h(l.label)}</button><button class="cl-amt num" data-cell="${h(l.id)}|${sel}">${eur(l.value)}</button></div><div class="cl-mid">${spark(l.trend, 64, 18)}<small>${l.usual != null ? `usual ${eur(l.usual)}` : 'no usual yet'}</small>${delta(l.vs)}</div>${l.vendors.length ? `<div class="chips">${l.vendors.slice(0, 4).map((x) => `<span>${h(x)}</span>`).join('')}${l.vendors.length > 4 ? `<span>+${l.vendors.length - 4}</span>` : ''}</div>` : ''}</li>`;
+  const lineRow = (l) => { const sv = shortVs(l.vs); return `<li><div class="cl-row"><button class="linkname" data-line="${h(l.id)}">${h(l.label)}</button>${spark(l.trend, 44, 16)}<button class="cl-amt num" data-cell="${h(l.id)}|${sel}">${eur(l.value)}</button><span class="vs ${sv.tone} cl-st">${h(sv.text)}</span></div></li>`; };
+  // A group with one line does not repeat the group's figures: just the line's name, tap to open it.
+  const oneRow = (l) => `<li class="cl-one"><button class="linkname" data-line="${h(l.id)}">${h(l.label)} <small>· 1 line</small><span aria-hidden="true">›</span></button></li>`;
+  const pill = (vs) => `<span class="vs-pill ${vs.tone}">${h(vs.text)}</span>`;
   let body;
   if (mode === 'groups') {
-    body = m.groups.map((g) => `<section class="card cg"><div class="cg-h"><button class="linkname grp-h" data-grp="${h(g.name)}" aria-label="Edit group ${h(g.name)}">${h(g.name)}${PENCIL}</button><b class="num">${eur(g.value)}</b></div><p class="cg-vs">${delta(g.vs)}${g.usual != null ? `<small>usual ${eur(g.usual)}</small>` : ''}</p><ul class="cl-list">${g.lines.map(lineRow).join('')}</ul></section>`).join('') + '<div class="pad"><button class="btn" data-act="newgroup">+ New group</button></div>';
+    body = m.groups.map((g) => `<section class="card cg"><div class="cg-top"><div class="cg-h"><button class="linkname grp-h" data-grp="${h(g.name)}" aria-label="Edit group ${h(g.name)}">${h(g.name)}${PENCIL}</button><b class="num">${eur(g.value)}</b></div><p class="cg-vs">${pill(g.vs)}${g.usual != null ? `<small>usual ${eur(g.usual)}</small>` : ''}</p></div><ul class="cl-list">${g.lines.length === 1 ? oneRow(g.lines[0]) : g.lines.map(lineRow).join('')}</ul></section>`).join('') + '<div class="pad"><button class="btn" data-act="newgroup">+ New group</button></div>';
   } else {
     const head = `<tr><th>Line</th>${m.shown.map((mo) => `<th class="${mo === sel ? 'selm' : ''}" data-summonth="${mo}">${h(monthLabel(mo, true))}</th>`).join('')}<th>Usual</th><th>vs usual</th><th>Trend</th></tr>`;
     const rowsHtml = m.groups.map((g) => `<tr class="sub"><th><button class="linkname grp-h" data-grp="${h(g.name)}" aria-label="Edit group ${h(g.name)}">${h(g.name)}${PENCIL}</button></th>${g.shownValues.map((v) => `<td>${n2(v)}</td>`).join('')}<td>${g.usual != null ? n2(g.usual) : '–'}</td><td>${delta(g.vs)}</td><td>${spark(g.trend, 56, 16)}</td></tr>`
