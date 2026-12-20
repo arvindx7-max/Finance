@@ -106,7 +106,7 @@ for (const [dn, vp] of [['iPhone', PHONE], ['Mac', MAC]]) for (const scheme of [
   ok(`${N}: I83 the column question shows the first rows of the file`, /First rows of the file/.test(await a.textContent('#dialog .pv')) && /Test Supermarket/.test(await a.textContent('#dialog .pv')));
   await a.fill('#dialog [name=bank]', 'Example Bank Two'); await a.click('#dialog [data-dlg=ok]');
   await pr1; await a.waitForSelector('#sheet:not([hidden]) .report', { timeout: 20000 });
-  ok(`${N}: I83 the report names the bank`, /Example Bank Two/.test(await a.textContent('#sheet')) && /2 new/.test(await a.textContent('#sheet')), (await a.textContent('#sheet')).slice(0, 200)); await closeAll(a);
+  ok(`${N}: I83 the report names the bank`, /Example Bank Two/.test(await a.textContent('#sheet')) && /2 new/.test(await a.textContent('#sheet')), (await a.textContent('#sheet')).slice(0, 600)); await closeAll(a);
   const sav1 = await sum(a, '2026-04');
   ok(`${N}: I83 the two sides of the transfer between your own accounts cancel out`, sav1 && Math.abs(sav1.netToSav) < 0.005, JSON.stringify(sav1));
   await a.click(vp === PHONE ? '[data-act=search]' : '[data-act=search]'); await a.waitForSelector('#q'); await a.fill('#q', 'Savings Test Account'); await a.waitForTimeout(300);
