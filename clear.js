@@ -56,7 +56,7 @@ export function latestBookings(a, months, n = 6) {
 
 // Clear > Months > Variable: groups with lines, each with this month, last six months, usual and change in words.
 export function variableModel(a, month) {
-  const all = [...a.months]; const idx = all.indexOf(month);
+  const all = [...a.months]; const at = new Map(all.map((m, i) => [m, i])); const idx = at.has(month) ? at.get(month) : -1;
   const shown = all.slice(Math.max(0, idx - 5), idx + 1); // the six months ending with the month shown
   const groups = []; const total = lineSeries(a, a.order.filter((l) => l.sec === 'variable').map((l) => l.id), all);
   for (const l of a.order.filter((x) => x.sec === 'variable')) {
@@ -64,8 +64,8 @@ export function variableModel(a, month) {
     const series = lineSeries(a, [l.id], all); const v = series[idx] || 0; const u = usualOf(series, idx);
     const cell = a.cell[`${l.id}|${month}`];
     const vendors = [...new Set((cell?.txs || []).map((t) => t.vendor).filter(Boolean))];
-    e.lines.push({ id: l.id, label: l.label, value: v, usual: u, vs: vsUsual(v, u), trend: series.slice(Math.max(0, idx - 5), idx + 1), shownValues: shown.map((m) => series[all.indexOf(m)] || 0), vendors, dates: cell?.dates || [] });
+    e.lines.push({ id: l.id, label: l.label, value: v, usual: u, vs: vsUsual(v, u), trend: series.slice(Math.max(0, idx - 5), idx + 1), shownValues: shown.map((m) => series[at.get(m)] || 0), vendors, dates: cell?.dates || [] });
   }
-  for (const g of groups) { const gs = lineSeries(a, g.lines.map((l) => l.id), all); g.value = gs[idx] || 0; g.usual = usualOf(gs, idx); g.vs = vsUsual(g.value, g.usual); g.trend = gs.slice(Math.max(0, idx - 5), idx + 1); g.shownValues = shown.map((m) => gs[all.indexOf(m)] || 0); }
-  return { month, shown, prev: idx > 0 ? all[idx - 1] : null, next: idx >= 0 && idx < all.length - 1 ? all[idx + 1] : null, groups, total: total[idx] || 0, totalUsual: usualOf(total, idx), totalVs: vsUsual(total[idx] || 0, usualOf(total, idx)), totalTrend: total.slice(Math.max(0, idx - 5), idx + 1), totalShown: shown.map((m) => total[all.indexOf(m)] || 0), totalUsualShown: shown.map((m) => usualOf(total, all.indexOf(m))) };
+  for (const g of groups) { const gs = lineSeries(a, g.lines.map((l) => l.id), all); g.value = gs[idx] || 0; g.usual = usualOf(gs, idx); g.vs = vsUsual(g.value, g.usual); g.trend = gs.slice(Math.max(0, idx - 5), idx + 1); g.shownValues = shown.map((m) => gs[at.get(m)] || 0); }
+  return { month, shown, prev: idx > 0 ? all[idx - 1] : null, next: idx >= 0 && idx < all.length - 1 ? all[idx + 1] : null, groups, total: total[idx] || 0, totalUsual: usualOf(total, idx), totalVs: vsUsual(total[idx] || 0, usualOf(total, idx)), totalTrend: total.slice(Math.max(0, idx - 5), idx + 1), totalShown: shown.map((m) => total[at.get(m)] || 0), totalUsualShown: shown.map((m) => usualOf(total, at.get(m))) };
 }

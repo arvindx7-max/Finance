@@ -20,7 +20,7 @@ const NEW = ['ocean', 'fresh', 'midnight'];
     ok(`I93: ${k} automatic-dark values equal the dark values`, dark.length > 100 && dark === auto);
   }
   ok('I94: clear.js is cached by the service worker', /'\.\/clear\.js'/.test(sw));
-  ok('v23: service worker version is fin-v23', /VERSION\s*=\s*'fin-v23(\.1)?'/.test(sw));
+  ok('v23: service worker version is fin-v23', /VERSION\s*=\s*'fin-v23(\.[12])?'/.test(sw));
   ok('v23: this suite runs in the workflow and in npm test', wf.includes('tests/v23.mjs') && /v23 checks in WebKit[\s\S]*?tests\/v23\.mjs[\s\S]*?BROWSER: webkit/.test(wf) && pk.includes('node v23.mjs'));
 }
 

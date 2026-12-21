@@ -15,7 +15,7 @@ import { debugInfo } from './debug.js';
 import { latestBookings, shortVs, usualOf, variableModel, vsUsual, whereRows } from './clear.js';
 import { cashCard, entryTag, isManual, walletCard } from './entries.js';
 // ---------------- insights tab ----------------
-export const APP_VERSION = 'v23.1';
+export const APP_VERSION = 'v23.2';
 export const pct = (x) => `${Math.round(x * 100)}%`;
 export function bar(ratio, tone) { const w = Math.min(100, Math.max(0, ratio * 100)); return `<span class="pbar ${tone}"><i style="width:${w.toFixed(1)}%"></i></span>`; }
 export function insightsView() {
