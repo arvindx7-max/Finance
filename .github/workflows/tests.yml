@@ -42,6 +42,8 @@ jobs:
         run: node tests/v23.mjs
       - name: v23.1 checks in Chromium (Variable groups; mock data only)
         run: node tests/v231.mjs
+      - name: v23.2 checks in Chromium (space under the last card, Frosted fallback; mock data only)
+        run: node tests/v232.mjs
       - name: Browser checks in WebKit, Safari's engine (same checks)
         if: ${{ !cancelled() }}
         run: node tests/retry.mjs tests/e2e.mjs
@@ -70,5 +72,10 @@ jobs:
       - name: v23.1 checks in WebKit (Variable groups)
         if: ${{ !cancelled() }}
         run: node tests/retry.mjs tests/v231.mjs
+        env:
+          BROWSER: webkit
+      - name: v23.2 checks in WebKit
+        if: ${{ !cancelled() }}
+        run: node tests/retry.mjs tests/v232.mjs
         env:
           BROWSER: webkit

@@ -620,7 +620,8 @@ body.locked { background: #F8F5F0; }
 .fab[hidden] { display: none; }
 body.locked .fab, body:has(#sheet:not([hidden])) .fab, body:has(#dialog:not([hidden])) .fab { display: none; }
 @media (min-width: 960px) { .fab { bottom: 24px; right: 28px; } }
-body:not(.locked) #main::after { content: ""; display: block; height: 72px; }
+body:not(.locked) #main::after { content: ""; display: block; height: calc(148px + env(safe-area-inset-bottom)); } /* room under the last card, so the round + button never covers it */
+@media (min-width: 960px) { body:not(.locked) #main::after { height: 96px; } }
 .walletcard .kv { list-style: none; padding: 0; margin: 8px 0 12px; } .walletcard .kv li { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); }
 
 .keep-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -640,6 +641,7 @@ body:not(.locked) #main::after { content: ""; display: block; height: 72px; }
 .keep-paid { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 0; color: var(--muted); font-size: 14px; }
 
 /* ---------- v23 (I94): Frosted layout. Same screens and data as Classic; soft glass cards on a sky background and a floating tab bar. light-dark() follows each theme's light or dark version. ---------- */
+:root[data-layout="frosted"] { --pg1: light-dark(#D7E8FB, #06101F); --pg2: light-dark(#E8F2FD, #0A1B33); --pg3: light-dark(#D9F3F2, #07222B); --glass: light-dark(rgba(255,255,255,.76), rgba(16,32,58,.66)); --glass-line: light-dark(rgba(255,255,255,.95), rgba(255,255,255,.10)); --glass-shadow: light-dark(rgba(30,80,160,.14), rgba(0,0,0,.45)); } /* fallback: the Ocean values, so a theme that is not in the list never leaves glass without a background */
 :root[data-layout="frosted"][data-palette="ocean"] { --pg1: light-dark(#D7E8FB, #06101F); --pg2: light-dark(#E8F2FD, #0A1B33); --pg3: light-dark(#D9F3F2, #07222B); --glass: light-dark(rgba(255,255,255,.76), rgba(16,32,58,.66)); --glass-line: light-dark(rgba(255,255,255,.95), rgba(255,255,255,.10)); --glass-shadow: light-dark(rgba(30,80,160,.14), rgba(0,0,0,.45)); }
 :root[data-layout="frosted"][data-palette="fresh"] { --pg1: light-dark(#E1F2FF, #08171C); --pg2: light-dark(#E3F7F0, #0B2227); --pg3: light-dark(#D3EFDC, #0A2420); --glass: light-dark(rgba(255,255,255,.76), rgba(14,40,44,.66)); --glass-line: light-dark(rgba(255,255,255,.95), rgba(255,255,255,.10)); --glass-shadow: light-dark(rgba(14,110,100,.14), rgba(0,0,0,.45)); }
 :root[data-layout="frosted"][data-palette="midnight"] { --pg1: light-dark(#FAF7F0, #070B14); --pg2: light-dark(#F3EEE2, #0C1424); --pg3: light-dark(#EDE6D4, #0A101C); --glass: light-dark(rgba(255,255,255,.80), rgba(18,26,44,.68)); --glass-line: light-dark(rgba(255,255,255,.95), rgba(242,195,91,.16)); --glass-shadow: light-dark(rgba(60,50,20,.14), rgba(0,0,0,.5)); }

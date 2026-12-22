@@ -125,9 +125,9 @@ for (const [dn, vp] of [['iPhone', PHONE], ['Mac', MAC]]) for (const scheme of [
   ok(`${N}: I68 a money-out booking is never offered an income or savings-in line`, sg.chips.every((id) => !/^(in|ear|sal|sv\.in|pt)/.test(id)) , JSON.stringify(sg.chips));
   await p.evaluate(() => window.scrollTo(0, 40)); const y0 = await p.evaluate(() => scrollY);
   await p.click('.sugg [data-suggest]'); await p.waitForTimeout(500);
-  const ans = await p.evaluate(() => ({ review: window.__app.state.agg.review.length, rows: document.querySelectorAll('.done-row').length, undo: !!document.querySelector('[data-reviewundo]'), vr: Object.keys(window.__app.state.settings.vendorRules).filter((k) => window.__app.state.settings.vendorRules[k]), y: scrollY }));
+  const ans = await p.evaluate(() => ({ review: window.__app.state.agg.review.length, rows: document.querySelectorAll('.done-row').length, undo: !!document.querySelector('[data-reviewundo]'), vr: Object.keys(window.__app.state.settings.vendorRules).filter((k) => window.__app.state.settings.vendorRules[k]), y: scrollY, maxY: Math.max(0, document.documentElement.scrollHeight - innerHeight) }));
   ok(`${N}: I68 one tap answers the booking and shows an answered row with Undo`, ans.review === 0 && ans.rows === 1 && ans.undo && ans.vr.includes('SHOP A'), JSON.stringify(ans));
-  ok(`${N}: I68 the page did not scroll by itself`, Math.abs(ans.y - y0) < 2, `${y0} -> ${ans.y}`);
+  ok(`${N}: I68 the page did not scroll by itself`, Math.abs(ans.y - Math.min(y0, ans.maxY)) < 2, `${y0} -> ${ans.y} (max ${ans.maxY})`);
   await p.click('[data-reviewundo]'); await p.waitForTimeout(500);
   const un = await p.evaluate(() => ({ review: window.__app.state.agg.review.length, rows: document.querySelectorAll('.done-row').length, vr: !!window.__app.state.settings.vendorRules['SHOP A'] }));
   ok(`${N}: I68 Undo on the answered row takes the answer back`, un.review === 1 && un.rows === 0 && !un.vr, JSON.stringify(un));
