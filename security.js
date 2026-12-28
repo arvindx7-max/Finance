@@ -53,6 +53,7 @@ export async function disableLock() {
   lock.on = false;
   await rawPut('tx', state.tx); await rawPut('statements', state.statements);
   await rawPut('kv', [{ k: 'settings', v: state.settings }, { k: 'undo', v: state.undo }, { k: 'lastBackup', v: state.lastBackup }]);
+  if (state.settingsBackup) await rawPut('kv', [{ k: 'settingsBackup', v: state.settingsBackup }]);
   if (cloud.key) await rawPut('kv', [{ k: 'cloudKey', v: cloud.key }]);
   await rawDel('sealed'); await rawDel('lockMeta');
   lock.key = null; lock.meta = null; lock.vaultRaw = null;
