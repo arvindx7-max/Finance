@@ -43,7 +43,7 @@ export async function unseal(text, key) {
 // ---------- Google sign-in (redirect flow, no pop-ups) ----------
 export const redirectUri = () => location.origin + location.pathname;
 export function signIn(clientId, next = 'sync') {
-  const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const state = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
   try { localStorage.setItem('oauth_state', state); localStorage.setItem('oauth_next', next); } catch { /* storage blocked */ }
   const p = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri(), response_type: 'token', scope: SCOPE, include_granted_scopes: 'true', state });
   location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${p}`);

@@ -32,7 +32,7 @@ export function entrySheet() {
       <label class="frow"><span>What or where</span><input name="vendor" type="text" maxlength="60" placeholder="e.g. Test Cafe" required></label>
       <label class="frow"><span>Line</span><select name="line"><option value="">Let the app decide</option>${lineOptions('')}</select></label>
       <label class="frow"><span>Note</span><input name="note" type="text" maxlength="200" placeholder="optional"></label>
-      <label class="frow sw" data-atmrow><span>Paid with cash from an ATM withdrawal<small>${cash === 'count' ? 'ATM withdrawals already count as spent, so only cash that did not come from an ATM belongs here.' : 'Leave ticked if the money came out of an ATM. It then comes out of your wallet.'}</small></span><input type="checkbox" class="switch" name="atm" checked${cash === 'count' ? ' disabled' : ''}></label>
+      <label class="frow sw" data-atmrow><span>Paid with cash from an ATM withdrawal<small>${cash === 'count' ? 'ATM withdrawals already count as spent, so only cash that did not come from an ATM belongs here.' : 'Leave ticked if the money came out of an ATM. It then comes out of your wallet.'}</small></span><input type="checkbox" class="switch" name="atm"${cash === 'count' ? ' disabled' : ' checked'}></label>
     </div>
     <button class="btn primary" type="submit" style="width:100%">Save entry</button>
   </form>`;

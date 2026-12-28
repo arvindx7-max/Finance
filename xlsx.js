@@ -1,7 +1,7 @@
 // Minimal styled XLSX writer (stored zip, inline strings, formulas with cached values).
 import { lineMeta, lineLabel, lineNote, sheetName, monthLabel, dateSummary, SECTIONS, deDate } from './model.js';
 
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = (s) => String(s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export const colL = (n) => { let s = ''; n++; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
 const r2 = (v) => Math.round(v * 100) / 100 || 0;
 
@@ -140,12 +140,12 @@ export function buildWorkbook(agg, recon, settings) {
   const vTot = monthHeader(vs, 'Category / Vendor', months, vFirst);
   r = 3; let group = null;
   for (const l of secLines(agg, 'variable')) {
-    if (l.group !== group) {
-      group = l.group; vs.set(0, r, group.toUpperCase(), S.bar);
+    if ((l.group || '') !== group) {
+      group = l.group || ''; vs.set(0, r, group.toUpperCase(), S.bar);
       for (let c = 1; c <= vTot + 1; c++) vs.set(c, r, '', S.bar);
       r++;
     }
-    const tripNote = l.id.startsWith('trip:') ? (() => { const t = settings.trips.find((x) => `trip:${x.name}` === l.id); return t ? `Restaurant charges dated ${deDate(t.from)}–${deDate(t.to)}, kept apart from regular spend.` : ''; })() : '';
+    const tripNote = l.id.startsWith('trip:') ? (() => { const t = (settings.trips || []).find((x) => `trip:${x.name}` === l.id); return t ? `Restaurant charges dated ${deDate(t.from)}–${deDate(t.to)}, kept apart from regular spend.` : ''; })() : '';
     lineRow(vs, r, l.label, l.id, months, vFirst, agg, -1, tripNote); r++;
   }
   if (r === 3) { vs.set(0, r, '(none)', S.legend); r++; }
@@ -177,7 +177,8 @@ export function buildWorkbook(agg, recon, settings) {
   const block = (ids, subLabel) => {
     const start = r;
     for (const id of ids) { const c0 = months.some((m) => agg.cell[`${id}|${m}`]); if (!c0) continue; lineRow(is, r, lineLabel(id), id, months, vFirst, agg, Math.sign(sumOf(id)) || 1); r++; }
-    const vals = months.map((m) => r2(Math.abs(ids.reduce((s, id) => s + (agg.cell[`${id}|${m}`]?.amt || 0), 0))));
+    const sg = new Map(ids.map((id) => [id, Math.sign(sumOf(id)) || 1]));
+    const vals = months.map((m) => r2(ids.reduce((s, id) => s + sg.get(id) * (agg.cell[`${id}|${m}`]?.amt || 0), 0)));
     if (r === start) { is.set(0, r, '(none)', S.legend); r++; }
     const row = r; sumRow(is, r, subLabel, months, vFirst, [`@${start}:@${r - 1}`], vals); r += 2;
     return { row, vals };
@@ -201,7 +202,7 @@ export function buildWorkbook(agg, recon, settings) {
   const fromB = block(secIds('fromsav'), 'Top-ups back from savings');
 
   bar('MONTHLY SAVINGS SUMMARY');
-  const xref = (sheet, row, offset) => (c) => `'${sheet}'!${colL(c + offset)}${row}`;
+  const xref = (sheet, row, offset) => (c) => `'${String(sheet).replace(/'/g, "''")}'!${colL(c + offset)}${row}`;
   const put = (label, vals, fn, style = [S.bold, S.boldNum], total = null) => {
     is.set(0, r, label, style[0]);
     months.forEach((m, i) => { const c = vFirst + i * 2; is.set(c, r, r2(vals[i]), style[1], fn(c)); is.set(c + 1, r, '', style[0]); });
@@ -224,6 +225,7 @@ export function buildWorkbook(agg, recon, settings) {
   const rowSav = put('SAVED', S_('saved'), (c) => `${colL(c)}${rowEarned}-${colL(c)}${rowSpent}-${colL(c)}${rowAbroad}`, [S.totLbl, S.totNum]);
   is.set(0, r, 'Savings rate', S.totLbl);
   months.forEach((m, i) => { const c = vFirst + i * 2; const x = agg.summary[i]; is.set(c, r, x.earned ? Math.round(x.saved / x.earned * 1000) / 1000 : 0, S.pct, `IF(${colL(c)}${rowEarned}=0,0,${colL(c)}${rowSav}/${colL(c)}${rowEarned})`); is.set(c + 1, r, '', S.totLbl); });
+  { const t = vFirst + months.length * 2; const te = agg.summary.reduce((q, x) => q + x.earned, 0); const ts = agg.summary.reduce((q, x) => q + x.saved, 0); is.set(t, r, te ? Math.round(ts / te * 1000) / 1000 : 0, S.pct, `IF(${colL(t)}${rowEarned}=0,0,${colL(t)}${rowSav}/${colL(t)}${rowEarned})`); }
   r += 2;
   is.set(0, r++, 'Where the saved money went', S.bold);
   // B45: bookings still in Review are part of the real balance change, so "Kept" includes them

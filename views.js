@@ -15,10 +15,11 @@ import { debugInfo } from './debug.js';
 import { latestBookings, shortVs, usualOf, variableModel, vsUsual, whereRows } from './clear.js';
 import { cashCard, entryTag, isManual, walletCard } from './entries.js';
 // ---------------- insights tab ----------------
-export const APP_VERSION = 'v23.2';
+export const APP_VERSION = 'v23.3';
 export const pct = (x) => `${Math.round(x * 100)}%`;
 export function bar(ratio, tone) { const w = Math.min(100, Math.max(0, ratio * 100)); return `<span class="pbar ${tone}"><i style="width:${w.toFixed(1)}%"></i></span>`; }
 export function insightsView() {
+  if (!state.agg.months.length) return rangeView('Insights');
   ensurePeriod();
   const p = state.period; const ms = monthsIn(p.key, p.mode); const a = state.agg; const s = state.settings;
   const label = h(periodLabel(p.key, p.mode));
@@ -215,6 +216,10 @@ export function periodKey(m, mode) {
 }
 export const periodList = (mode) => [...new Set(state.agg.months.map((m) => periodKey(m, mode)))];
 export const monthsIn = (key, mode) => state.agg.months.filter((m) => periodKey(m, mode) === key);
+// v23.3: a start month after every booking leaves no month to show; say so instead of failing.
+export function rangeView(title) {
+  return `${topbar(title)}<section class="empty small"><h1>No months to show</h1><p>Your tracking start month is later than all of your bookings. Move it earlier in Settings to see them again.</p><button class="btn primary" data-tab="settings">Open Settings</button></section>`;
+}
 export function periodLabel(key, mode, short = false) {
   if (mode === 'month') return monthLabel(key, short);
   if (mode === 'quarter') { const [y, q] = key.split('-'); return short ? q : `${q} ${y}`; }
@@ -317,6 +322,7 @@ function keepTile() {
     <p class="fine">Based on each fixed line's usual day and amount. It only counts payments the app has seen before.</p></section>`;
 }
 export function overviewView() {
+  if (!state.agg.months.length) return rangeView('Overview');
   ensurePeriod();
   const p = state.period; const ms = monthsIn(p.key, p.mode); const s = sumMonths(ms); const U = state.agg.inUse || {};
   const rec = reconcile(state.tx, pdfStatements()).filter((r) => ms.includes(monthOf(r.to)));
@@ -539,6 +545,7 @@ export function spark(vals, w = 48, hgt = 16) {
 export const SEG = [['fixed', 'Fixed'], ['variable', 'Variable'], ['onetime', 'One-time'], ['income', 'Income'], ['search', 'Search']];
 const PENCIL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 export function monthsView() {
+  if (!state.agg.months.length) return rangeView('Months');
   const U = state.agg.inUse || {}; if (state.section === 'onetime' && !U.onetime) state.section = 'fixed';
   const seg = `<div class="seg" role="tablist">${SEG.filter(([k]) => k !== 'onetime' || U.onetime).map(([k, l]) => `<button role="tab" aria-selected="${state.section === k}" data-section="${k}">${l}</button>`).join('')}</div>`;
   if (state.section === 'search') return topbar('Months', 'Search') + seg + searchView();
@@ -787,7 +794,7 @@ export function newGroupSheet() {
   <button class="btn primary">Create group</button></form>`);
 }
 export function oneTimeSheet(txId) {
-  const t = txById(txId); const ot = lines().filter((l) => l.sec === 'onetime');
+  const t = txById(txId); if (!t) return; const ot = lines().filter((l) => l.sec === 'onetime');
   sheet(`<h2>One-time item</h2><p class="fine">${h(t.vendor)} · ${deDate(t.date)} · ${eur(t.amount)}. Only this booking moves; other bookings from ${h(t.vendor)} stay where they are.</p>
   <form class="stack" data-act="onetime" data-tx="${h(txId)}">
     <label>Name the item<input name="label" value="" placeholder="e.g. New laptop" autocomplete="off"></label>
@@ -834,7 +841,7 @@ export function reviewView() {
   const place = (() => { try { return state.tripOffer ? new Intl.DisplayNames(['en'], { type: 'region' }).of(state.tripOffer.country) : ''; } catch { return ''; } })();
   const tripHtml = state.tripOffer ? `<section class="card tripoffer"><h2>Looks like a trip</h2><p class="fine">${state.tripOffer.ids.length} card payments abroad between ${deDate(state.tripOffer.from)} and ${deDate(state.tripOffer.to)} are waiting in Review. Create a trip so they are counted as trip spending?</p>
     <form class="stack" data-act="tripoffer"><div class="fgroup"><label class="frow"><span>Trip name</span><input type="text" name="name" value="${h(place ? `Trip to ${place}` : 'Trip abroad')}" required maxlength="40"></label>
-    <label class="frow"><span>From</span><input type="date" name="from" value="${state.tripOffer.from}" required></label><label class="frow"><span>To</span><input type="date" name="to" value="${state.tripOffer.to}" required></label></div>
+    <label class="frow"><span>From</span><input type="date" name="from" value="${h(state.tripOffer.from)}" required></label><label class="frow"><span>To</span><input type="date" name="to" value="${h(state.tripOffer.to)}" required></label></div>
     <button class="btn primary">Create trip and use it</button></form><button class="link" data-act="tripoffer-no">Not now</button></section>` : '';
   // I86: tick several shops and give them one line together
   const sel = state.reviewSel;
@@ -861,7 +868,7 @@ export function dataView() {
   const anchor = rec[0];
   const cpRows = cps.map((c) => {
     if (!anchor) return `<li><div><b>CSV ${deDate(c.date)}</b><span>Add a PDF statement to check</span></div></li>`;
-    const computed = Math.round((anchor.open + state.tx.filter((t) => t.date >= anchor.from && t.date <= c.date).reduce((a, t) => a + t.amount, 0)) * 100) / 100;
+    const computed = Math.round((anchor.open + state.tx.filter((t) => t.source !== 'manual' && !t.bank && t.date >= anchor.from && t.date <= c.date).reduce((a, t) => a + t.amount, 0)) * 100) / 100;
     const ok = Math.abs(computed - c.close) < 0.005;
     return `<li class="${ok ? 'ok' : 'bad'}"><div><b>Balance on ${deDate(c.date)} (CSV)</b><span>${ok ? 'Ties' : `Off by ${eur(computed - c.close)}`}</span></div><p>Computed ${n2(computed)} · bank ${n2(c.close)}</p></li>`;
   }).join('');
@@ -937,7 +944,7 @@ export function settingsView() {
   </section>
   <section class="card">
     <h2>Tracking starts</h2>
-    <form class="row" data-act="start"><input type="month" name="start" value="${s.startMonth || ''}"><button class="btn">Save</button></form>
+    <form class="row" data-act="start"><input type="month" name="start" value="${h(s.startMonth || '')}"><button class="btn">Save</button></form>
   </section>
   <section class="card">
     <h2>Trips</h2>
